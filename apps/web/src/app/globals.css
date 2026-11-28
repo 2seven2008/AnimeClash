@@ -1,0 +1,58 @@
+@import '@fontsource/dela-gothic-one/400.css';
+@import '@fontsource/zen-kaku-gothic-new/400.css';
+@import '@fontsource/zen-kaku-gothic-new/700.css';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --ink: #1b1747;
+  --dot: rgba(27, 23, 71, 0.09);
+}
+html, body { height: 100%; }
+body {
+  @apply bg-table font-body text-ink antialiased;
+  background-image: radial-gradient(var(--dot) 1.2px, transparent 1.3px);
+  background-size: 14px 14px;
+}
+:focus-visible { outline: 3px solid #ffd84d; outline-offset: 2px; box-shadow: 0 0 0 5px var(--ink); }
+
+@layer components {
+  .panel { @apply rounded-xl border-[3px] border-ink bg-panel shadow-panel; }
+  .btn { @apply inline-flex items-center justify-center gap-2 rounded-lg border-[3px] border-ink px-5 py-3 font-bold shadow-panel-sm transition-transform active:translate-x-[2px] active:translate-y-[2px] active:shadow-none disabled:cursor-not-allowed disabled:opacity-50; }
+  .btn-primary { @apply btn bg-marker; }
+  .btn-ghost { @apply btn bg-panel; }
+  .btn-danger { @apply btn bg-danger text-white; }
+  .field { @apply w-full rounded-lg border-[3px] border-ink bg-white px-4 py-3 font-bold placeholder:font-normal placeholder:text-ink/40; }
+}
+
+/* ---------- Cartas e raridade ---------- */
+.rarity-comum { --rc: #8b93a7; } .rarity-incomum { --rc: #2fb574; } .rarity-raro { --rc: #2f80ed; }
+.rarity-epico { --rc: #9b51e0; } .rarity-lendario { --rc: #f2a33a; } .rarity-mitico { --rc: #e5384f; } .rarity-secreto { --rc: #ffffff; }
+
+.card-frame { background: var(--rc); border-radius: 22px; padding: 6px; position: relative; }
+.rarity-epico .card-frame, .rarity-lendario .card-frame { box-shadow: 0 0 0 3px var(--ink), 0 0 26px 2px var(--rc); }
+.rarity-comum .card-frame, .rarity-incomum .card-frame, .rarity-raro .card-frame { box-shadow: 0 0 0 3px var(--ink), 6px 6px 0 3px var(--ink); }
+.rarity-mitico .card-frame {
+  background: conic-gradient(from var(--a, 0deg), #e5384f, #ff9a3d, #e5384f, #7a1030, #e5384f);
+  box-shadow: 0 0 0 3px var(--ink), 0 0 38px 4px #e5384f99; animation: spin 5s linear infinite;
+}
+.rarity-secreto .card-frame {
+  background: conic-gradient(from var(--a, 0deg), #ff6ec7, #ffe66d, #5cf2c4, #6ec6ff, #b18cff, #ff6ec7);
+  box-shadow: 0 0 0 3px var(--ink), 0 0 44px 6px #b18cff88; animation: spin 4s linear infinite;
+}
+@property --a { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+@keyframes spin { to { --a: 360deg; } }
+
+.card-face {
+  border-radius: 17px; overflow: hidden; position: relative; background: var(--ink); color: white;
+  background-image: radial-gradient(rgba(255,255,255,0.10) 1.4px, transparent 1.5px); background-size: 10px 10px;
+}
+.card-sheen { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(115deg, transparent 35%, rgba(255,255,255,0.28) 50%, transparent 65%); transform: translateX(-120%); animation: sheen 3.2s ease-in-out 0.9s 1 forwards; }
+@keyframes sheen { to { transform: translateX(120%); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .rarity-mitico .card-frame, .rarity-secreto .card-frame, .card-sheen { animation: none; }
+  * { scroll-behavior: auto !important; }
+}

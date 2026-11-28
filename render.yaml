@@ -1,0 +1,58 @@
+# Blueprint do Render (plano gratuito). Passo a passo em docs/DEPLOY.md.
+# Banco: MongoDB Atlas (fora do Render) — informe MONGO_URI ao criar o Blueprint.
+services:
+  - type: web
+    name: kakuzuke-api
+    runtime: node
+    plan: free
+    buildCommand: npm ci --include=dev && npm run build:shared && npm run build -w @anime-rank/api
+    startCommand: node apps/api/dist/src/main.js
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      - key: MONGOMS_DISABLE_POSTINSTALL # não baixa o Mongo de desenvolvimento no build
+        value: "1"
+      - key: MONGO_URI
+        sync: false # string de conexão do Atlas
+      - key: WEB_ORIGIN
+        sync: false # URL do site, ex.: https://kakuzuke-web.onrender.com
+      - key: JWT_SECRET
+        generateValue: true
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: kakuzuke-kv
+          property: connectionString
+      - key: DISCONNECT_GRACE_SECONDS
+        value: "30"
+      - key: MATCHMAKING_SIZE
+        value: "2"
+      - key: MATCHMAKING_ROUND_SECONDS
+        value: "30"
+
+  - type: web
+    name: kakuzuke-web
+    runtime: node
+    plan: free
+    buildCommand: >-
+      npm ci --include=dev && npm run build:shared && npm run build -w @anime-rank/web &&
+      cp -r apps/web/.next/static apps/web/.next/standalone/apps/web/.next/static &&
+      (cp -r apps/web/public apps/web/.next/standalone/apps/web/public || true)
+    startCommand: node apps/web/.next/standalone/apps/web/server.js
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: HOSTNAME
+        value: 0.0.0.0
+      - key: MONGOMS_DISABLE_POSTINSTALL
+        value: "1"
+      - key: NEXT_PUBLIC_API_URL
+        sync: false # URL da API, ex.: https://kakuzuke-api.onrender.com (usada no build)
+
+  - type: keyvalue
+    name: kakuzuke-kv
+    plan: free
+    ipAllowList: [] # só acessível pela rede interna do Render

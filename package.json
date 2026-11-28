@@ -1,0 +1,14 @@
+{
+  "name": "anime-rank",
+  "private": true,
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "build:shared": "npm run build -w @anime-rank/shared",
+    "build": "npm run build:shared && npm run build -w @anime-rank/api && npm run build -w @anime-rank/web",
+    "test": "npm run build:shared && npm test -w @anime-rank/api && npm test -w @anime-rank/web",
+    "typecheck": "npm run build:shared && npm run typecheck -w @anime-rank/api && npm run typecheck -w @anime-rank/web"
+  }
+}

@@ -1,0 +1,21 @@
+services:
+  mongo:
+    image: mongo:7
+    volumes: [mongo-data:/data/db]
+    # Não publique a porta do banco em produção.
+  redis:
+    image: redis:7-alpine
+  api:
+    build: { context: ., dockerfile: apps/api/Dockerfile }
+    env_file: .env
+    depends_on: [mongo, redis]
+    ports: ["3001:3001"]
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      args: { NEXT_PUBLIC_API_URL: "${NEXT_PUBLIC_API_URL:-http://localhost:3001}" }
+    depends_on: [api]
+    ports: ["3000:3000"]
+volumes:
+  mongo-data:
