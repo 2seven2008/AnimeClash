@@ -84,18 +84,22 @@ function Ranking() {
   );
 }
 
-export function InfoPanels() {
-  const [tab, setTab] = useState<Tab>('profile');
-  const tabs: { id: Tab; label: string }[] = [{ id: 'profile', label: 'Perfil' }, { id: 'history', label: 'Histórico' }, { id: 'ranking', label: 'Ranking global' }];
+export type InfoTab = Tab;
+
+/** Abas de perfil/histórico/ranking. Usado dentro da gaveta do menu inicial. */
+export function InfoPanels({ initial = 'profile' }: { initial?: Tab }) {
+  const [tab, setTab] = useState<Tab>(initial);
+  useEffect(() => setTab(initial), [initial]);
+  const tabs: { id: Tab; label: string }[] = [{ id: 'profile', label: 'Perfil' }, { id: 'history', label: 'Histórico' }, { id: 'ranking', label: 'Ranking' }];
   return (
-    <section className="panel p-5" aria-label="Perfil, histórico e ranking">
-      <div role="tablist" className="mb-4 flex flex-wrap gap-2">
+    <section aria-label="Perfil, histórico e ranking">
+      <div role="tablist" className="mb-4 grid grid-cols-3 gap-1 rounded-xl bg-black/40 p-1">
         {tabs.map((t) => (
           <button key={t.id} role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)}
-            className={`rounded-lg border-[3px] border-ink px-3 py-1.5 text-sm font-bold ${tab === t.id ? 'bg-ink text-table' : 'bg-panel2'}`}>{t.label}</button>
+            className={`rounded-lg px-2 py-2 text-sm font-black uppercase ${tab === t.id ? 'bg-marker text-table' : 'text-ink/70 hover:text-ink'}`}>{t.label}</button>
         ))}
       </div>
-      <div role="tabpanel" className="max-h-[26rem] overflow-y-auto pr-1">
+      <div role="tabpanel">
         {tab === 'profile' && <Profile />}{tab === 'history' && <History />}{tab === 'ranking' && <Ranking />}
       </div>
     </section>

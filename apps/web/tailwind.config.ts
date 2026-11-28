@@ -8,6 +8,15 @@ export default {
   content: ['./src/**/*.{ts,tsx}'],
   theme: {
     extend: {
+      screens: {
+        // celular deitado: pouca altura, muita largura
+        short: { raw: '(orientation: landscape) and (max-height: 540px)' },
+      },
+      keyframes: {
+        floaty: { '0%,100%': { transform: 'translateY(0)' }, '50%': { transform: 'translateY(-8px)' } },
+        wiggle: { '0%,100%': { transform: 'rotate(-3deg)' }, '50%': { transform: 'rotate(3deg)' } },
+      },
+      animation: { floaty: 'floaty 3.2s ease-in-out infinite', wiggle: 'wiggle 2.6s ease-in-out infinite' },
       colors: {
         table: '#09090B',
         ink: '#F4F4F6',

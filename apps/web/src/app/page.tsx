@@ -1,10 +1,11 @@
 'use client';
+import { ShowcaseCharacter } from '@anime-rank/shared';
+import { motion, useReducedMotion } from 'framer-motion';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Suspense, useEffect } from 'react';
-import { AuthPanel } from '@/components/AuthPanel';
-import { CardBack } from '@/components/CharacterCard';
+import { Suspense, useEffect, useMemo } from 'react';
+import { CardBack, CharacterCard } from '@/components/CharacterCard';
+import { GuestStart } from '@/components/GuestStart';
 import { HomeMenu } from '@/components/HomeMenu';
-import { InfoPanels } from '@/components/InfoPanels';
 import { Logo } from '@/components/Logo';
 import { useGame } from '@/stores/game';
 
@@ -15,36 +16,60 @@ function useInviteCode(): string | null {
   return code || null;
 }
 
+/** Três cartas da vitrine flutuando atrás do "VS". Sem atributos: só dados públicos. */
+function CardFan() {
+  const reduce = useReducedMotion();
+  const showcase = useGame((s) => s.showcase);
+  const loadShowcase = useGame((s) => s.loadShowcase);
+  useEffect(() => { loadShowcase(); }, [loadShowcase]);
+  const picks = useMemo<(ShowcaseCharacter | null)[]>(() => {
+    if (!showcase.length) return [null, null];
+    const strong = showcase.filter((c) => ['lendario', 'mitico', 'secreto'].includes(c.rarity));
+    const src = strong.length >= 2 ? strong : showcase;
+    const a = src[Math.floor(Math.random() * src.length)];
+    let b = src[Math.floor(Math.random() * src.length)];
+    if (b === a && src.length > 1) b = src[(src.indexOf(a) + 1) % src.length];
+    return [a, b];
+  }, [showcase]);
+
+  return (
+    <div className="relative flex items-center justify-center gap-10 py-2 short:hidden sm:gap-16" aria-hidden>
+      {picks.map((c, i) => (
+        <motion.div key={i} className={i === 0 ? 'animate-floaty' : 'animate-floaty [animation-delay:-1.6s]'}
+          initial={reduce ? false : { opacity: 0, x: i === 0 ? -60 : 60, rotate: i === 0 ? -20 : 20 }}
+          animate={{ opacity: 1, x: 0, rotate: i === 0 ? -8 : 8 }} transition={{ type: 'spring', stiffness: 160, damping: 14, delay: 0.15 }}>
+          {c ? <CharacterCard c={c} /> : <CardBack />}
+        </motion.div>
+      ))}
+      <motion.span className="vs-text absolute text-6xl sm:text-7xl" initial={reduce ? false : { scale: 0 }} animate={{ scale: 1, rotate: -6 }} transition={{ type: 'spring', stiffness: 300, damping: 12, delay: 0.35 }}>VS</motion.span>
+    </div>
+  );
+}
+
 function Panel() {
   const { hydrated, session } = useGame();
   const invite = useInviteCode();
   const router = useRouter();
   useEffect(() => { if (hydrated && session && invite) router.replace(`/room/${invite}`); }, [hydrated, session, invite, router]);
-
-  if (!hydrated) return <div className="panel h-64 animate-pulse" aria-label="Carregando" />;
-  if (session) return <><HomeMenu /><InfoPanels /></>;
-  return (
-    <>
-      {invite && <p className="panel px-6 py-4 font-bold">Você foi convidado para a sala <span className="font-display tracking-widest">{invite}</span>. Entre para jogar.</p>}
-      <AuthPanel />
-    </>
-  );
+  if (!hydrated) return <div className="h-80 animate-pulse rounded-3xl bg-white/5" aria-label="Carregando" />;
+  return session ? <HomeMenu /> : <GuestStart invite={invite} />;
 }
 
 export default function Home() {
   return (
-    <main className="mx-auto grid min-h-screen max-w-6xl content-center gap-10 px-4 py-12 lg:grid-cols-[1.1fr_1fr]">
-      <div className="flex flex-col gap-8">
-        <Logo />
-        <h1 className="text-outline max-w-xl text-2xl font-black uppercase leading-tight sm:text-4xl">Receba um personagem. Escolha o atributo. <span className="text-marker">Só no fim os números aparecem.</span></h1>
-        <p className="max-w-lg text-lg text-ink/80">Cada jogador recebe cinco personagens de anime sorteados e decide, pelo que sabe da história deles, se cada um entra em Força, Velocidade, Resistência, Inteligência ou Habilidade. A maior média vence.</p>
-        <div className="hidden items-center gap-3 sm:flex" aria-hidden>
-          <CardBack small tilt={-8} /><span className="vs-text text-6xl">VS</span><CardBack small tilt={8} />
-        </div>
-      </div>
-      <div className="flex flex-col gap-6">
-        <Suspense fallback={<div className="panel h-64 animate-pulse" aria-label="Carregando" />}><Panel /></Suspense>
-      </div>
+    <main className="safe-x mx-auto grid min-h-dvh w-full max-w-6xl content-center items-center gap-6 py-6 lg:grid-cols-2 lg:gap-14 short:grid-cols-2 short:gap-6 short:py-3">
+      <section className="flex flex-col items-center gap-3 text-center lg:items-start lg:text-left short:items-start short:text-left">
+        <motion.div initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 220, damping: 14 }}>
+          <Logo />
+        </motion.div>
+        <p className="text-outline max-w-md text-base font-extrabold uppercase leading-snug text-ink/90 sm:text-lg short:text-sm">
+          Personagens aleatórios. Atributos secretos. <span className="text-marker">Só no fim você descobre quem venceu.</span>
+        </p>
+        <CardFan />
+      </section>
+      <section className="mx-auto flex w-full max-w-md flex-col gap-5 short:gap-3">
+        <Suspense fallback={<div className="h-80 animate-pulse rounded-3xl bg-white/5" />}><Panel /></Suspense>
+      </section>
     </main>
   );
 }

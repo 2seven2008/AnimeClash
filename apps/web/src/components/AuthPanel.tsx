@@ -7,9 +7,9 @@ import { useGame } from '@/stores/game';
 type Mode = 'guest' | 'login' | 'register';
 const TITLE: Record<Mode, string> = { guest: 'Jogar agora', login: 'Entrar', register: 'Criar conta' };
 
-export function AuthPanel() {
+export function AuthPanel({ initialMode = 'guest', bare = false }: { initialMode?: Mode; bare?: boolean }) {
   const setSession = useGame((s) => s.setSession);
-  const [mode, setMode] = useState<Mode>('guest');
+  const [mode, setMode] = useState<Mode>(initialMode);
   const [email, setEmail] = useState('');
   const [nickname, setNickname] = useState('');
   const [password, setPassword] = useState('');
@@ -31,8 +31,8 @@ export function AuthPanel() {
   const switchTo = (m: Mode) => { setMode(m); setError(null); };
 
   return (
-    <form onSubmit={submit} className="panel flex flex-col gap-4 p-6" aria-label={TITLE[mode]}>
-      <h2 className="font-display text-2xl">{TITLE[mode]}</h2>
+    <form onSubmit={submit} className={`flex flex-col gap-4 ${bare ? '' : 'panel p-6'}`} aria-label={TITLE[mode]}>
+      {!bare && <h2 className="font-display text-2xl">{TITLE[mode]}</h2>}
       {mode === 'guest' && <p className="text-sm">Escolha um apelido e entre como convidado. Sem e-mail, sem senha.</p>}
       {mode !== 'guest' && (
         <label className="flex flex-col gap-1 text-sm font-bold">E-mail
@@ -50,7 +50,7 @@ export function AuthPanel() {
         </label>
       )}
       <p className="min-h-5 text-sm font-bold text-danger" role="alert">{error}</p>
-      <button className="btn-primary" disabled={busy}>{busy ? 'Aguarde…' : TITLE[mode]}</button>
+      <button className="btn-game g-yellow h-14 text-lg" disabled={busy}>{busy ? 'Aguarde…' : TITLE[mode]}</button>
       <div className="flex flex-wrap justify-center gap-x-4 gap-y-1 text-sm font-bold">
         {mode !== 'guest' && <button type="button" className="underline" onClick={() => switchTo('guest')}>Jogar como convidado</button>}
         {mode !== 'login' && <button type="button" className="underline" onClick={() => switchTo('login')}>Já tenho conta</button>}
