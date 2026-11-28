@@ -13,8 +13,8 @@ export function RankStamp({ rank, delay = 0, size = 'md' }: { rank: RankLetter; 
   return (
     <motion.span
       role="img" aria-label={`Rank ${rank}`}
-      className={`inline-flex ${dim} items-center justify-center rounded-xl border-[4px] border-ink px-3 font-display text-white shadow-panel`}
-      style={{ background: FILL[rank], textShadow: rank === 'SS' ? '2px 2px 0 #1B1747' : '2px 2px 0 rgba(27,23,71,.5)' }}
+      className={`inline-flex ${dim} items-center justify-center rounded-xl border-[3px] border-white px-3 font-black italic text-white shadow-panel`}
+      style={{ background: FILL[rank], textShadow: '2px 2px 0 #000' }}
       initial={reduce ? false : { scale: 3, rotate: -22, opacity: 0 }}
       animate={{ scale: 1, rotate: -6, opacity: 1 }}
       transition={{ type: 'spring', stiffness: 380, damping: 16, delay }}

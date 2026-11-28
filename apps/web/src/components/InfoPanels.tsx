@@ -28,7 +28,7 @@ function History() {
       {data.map((m) => {
         const mine = m.summary.find((s) => s.playerId === me);
         return (
-          <li key={m.matchId} className="flex items-center justify-between gap-3 rounded-lg border-2 border-ink/30 bg-white p-3">
+          <li key={m.matchId} className="flex items-center justify-between gap-3 rounded-lg border-2 border-white/10 bg-panel2 p-3">
             <div className="min-w-0">
               <p className="truncate text-sm font-bold">{mine?.won ? 'Vitória' : m.summary.some((s) => s.won) ? 'Derrota' : 'Empate'} contra {m.summary.filter((s) => s.playerId !== me).map((s) => s.nickname).join(', ') || '—'}</p>
               <p className="text-xs text-ink/60">{new Date(m.finishedAt).toLocaleString('pt-BR')} · média {mine?.average.toFixed(2)}</p>
@@ -56,10 +56,10 @@ function Profile() {
       <p className="font-display text-2xl">{user.nickname}</p>
       {mine.length === 0 ? <Empty>Jogue sua primeira partida para ver estatísticas.</Empty> : (
         <dl className="grid grid-cols-2 gap-3 text-sm">
-          <div className="rounded-lg border-2 border-ink/30 bg-white p-3"><dt className="text-ink/65">Partidas</dt><dd className="font-display text-2xl">{mine.length}</dd></div>
-          <div className="rounded-lg border-2 border-ink/30 bg-white p-3"><dt className="text-ink/65">Vitórias</dt><dd className="font-display text-2xl">{wins}</dd></div>
-          <div className="rounded-lg border-2 border-ink/30 bg-white p-3"><dt className="text-ink/65">Média geral</dt><dd className="font-display text-2xl">{avg.toFixed(1)}</dd></div>
-          <div className="rounded-lg border-2 border-ink/30 bg-white p-3"><dt className="text-ink/65">Melhor rank</dt><dd className="mt-1">{best && <RankStamp rank={best} />}</dd></div>
+          <div className="rounded-lg border-2 border-white/10 bg-panel2 p-3"><dt className="text-ink/65">Partidas</dt><dd className="font-display text-2xl">{mine.length}</dd></div>
+          <div className="rounded-lg border-2 border-white/10 bg-panel2 p-3"><dt className="text-ink/65">Vitórias</dt><dd className="font-display text-2xl">{wins}</dd></div>
+          <div className="rounded-lg border-2 border-white/10 bg-panel2 p-3"><dt className="text-ink/65">Média geral</dt><dd className="font-display text-2xl">{avg.toFixed(1)}</dd></div>
+          <div className="rounded-lg border-2 border-white/10 bg-panel2 p-3"><dt className="text-ink/65">Melhor rank</dt><dd className="mt-1">{best && <RankStamp rank={best} />}</dd></div>
         </dl>
       )}
     </div>
@@ -75,7 +75,7 @@ function Ranking() {
   return (
     <ol className="flex flex-col gap-2">
       {data.map((r, i) => (
-        <li key={r.playerId} className={`flex items-center justify-between rounded-lg border-2 border-ink/30 p-3 ${r.playerId === me ? 'bg-marker' : 'bg-white'}`}>
+        <li key={r.playerId} className={`flex items-center justify-between rounded-lg border-2 border-white/10 p-3 ${r.playerId === me ? 'bg-marker text-table [&_*]:text-table' : 'bg-panel2'}`}>
           <span className="flex items-center gap-3"><span className="w-7 font-display text-lg">{i + 1}</span><span className="font-bold">{r.nickname}</span></span>
           <span className="text-xs text-ink/70">{r.wins} {r.wins === 1 ? 'vitória' : 'vitórias'} · {r.games} {r.games === 1 ? 'partida' : 'partidas'} · média {r.avg}</span>
         </li>
@@ -92,7 +92,7 @@ export function InfoPanels() {
       <div role="tablist" className="mb-4 flex flex-wrap gap-2">
         {tabs.map((t) => (
           <button key={t.id} role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)}
-            className={`rounded-lg border-[3px] border-ink px-3 py-1.5 text-sm font-bold ${tab === t.id ? 'bg-ink text-white' : 'bg-white'}`}>{t.label}</button>
+            className={`rounded-lg border-[3px] border-ink px-3 py-1.5 text-sm font-bold ${tab === t.id ? 'bg-ink text-table' : 'bg-panel2'}`}>{t.label}</button>
         ))}
       </div>
       <div role="tabpanel" className="max-h-[26rem] overflow-y-auto pr-1">

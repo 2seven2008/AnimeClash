@@ -2,7 +2,7 @@
 # Banco: MongoDB Atlas (fora do Render) — informe MONGO_URI ao criar o Blueprint.
 services:
   - type: web
-    name: kakuzuke-api
+    name: anime-clash-api
     runtime: node
     plan: free
     buildCommand: npm ci --include=dev && npm run build:shared && npm run build -w @anime-rank/api
@@ -18,13 +18,13 @@ services:
       - key: MONGO_URI
         sync: false # string de conexão do Atlas
       - key: WEB_ORIGIN
-        sync: false # URL do site, ex.: https://kakuzuke-web.onrender.com
+        sync: false # URL do site, ex.: https://anime-clash-web.onrender.com
       - key: JWT_SECRET
         generateValue: true
       - key: REDIS_URL
         fromService:
           type: keyvalue
-          name: kakuzuke-kv
+          name: anime-clash-kv
           property: connectionString
       - key: DISCONNECT_GRACE_SECONDS
         value: "30"
@@ -34,7 +34,7 @@ services:
         value: "30"
 
   - type: web
-    name: kakuzuke-web
+    name: anime-clash-web
     runtime: node
     plan: free
     buildCommand: >-
@@ -50,9 +50,9 @@ services:
       - key: MONGOMS_DISABLE_POSTINSTALL
         value: "1"
       - key: NEXT_PUBLIC_API_URL
-        sync: false # URL da API, ex.: https://kakuzuke-api.onrender.com (usada no build)
+        sync: false # URL da API, ex.: https://anime-clash-api.onrender.com (usada no build)
 
   - type: keyvalue
-    name: kakuzuke-kv
+    name: anime-clash-kv
     plan: free
     ipAllowList: [] # só acessível pela rede interna do Render

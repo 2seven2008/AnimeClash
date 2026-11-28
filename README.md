@@ -1,8 +1,8 @@
-# Kakuzuke (格付け)
+# Anime Clash
 
 Jogo web multiplayer em que cada jogador recebe personagens de anime sorteados e decide em qual dos 5 atributos secretosq
 (Força, Velocidade, Resistência, Inteligência, Habilidade) cada um entra. Os valores só são revelados no fim; vence a maior média.
-O nome é um placeholder: está em `apps/web/src/components/Logo.tsx` e no `layout.tsx`.
+O nome fica em `apps/web/src/components/Logo.tsx` e no `layout.tsx`.
 
 ## Arquitetura
 

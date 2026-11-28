@@ -69,7 +69,7 @@ export function Lobby({ room }: { room: RoomView }) {
       <div className="flex flex-wrap justify-center gap-3">
         {isHost
           ? <button className="btn-primary text-lg" onClick={() => run(EVENTS.roomStart)} disabled={room.players.length < 2}>{room.players.length < 2 ? 'Aguardando jogadores' : 'Iniciar partida'}</button>
-          : <p className="panel bg-white px-5 py-3 font-bold" aria-live="polite">Aguardando o anfitrião iniciar…</p>}
+          : <p className="panel bg-panel2 px-5 py-3 font-bold" aria-live="polite">Aguardando o anfitrião iniciar…</p>}
         <button className="btn-ghost" onClick={() => run(EVENTS.roomLeave)}>Sair da sala</button>
         {isHost && <button className="btn-ghost" onClick={() => run(EVENTS.roomClose)}>Encerrar sala</button>}
       </div>

@@ -4,8 +4,8 @@ export function Avatar({ name, size = 40, muted = false }: { name: string; size?
   return (
     <span
       aria-hidden
-      className="inline-flex shrink-0 items-center justify-center rounded-full border-[3px] border-ink font-display"
-      style={{ width: size, height: size, background: muted ? '#C8C5DD' : COLORS[h % COLORS.length], fontSize: size * 0.45, opacity: muted ? 0.7 : 1 }}
+      className="inline-flex shrink-0 items-center justify-center rounded-full border-2 border-black/60 font-black text-[#111]"
+      style={{ width: size, height: size, background: muted ? '#6b6b75' : COLORS[h % COLORS.length], fontSize: size * 0.48, opacity: muted ? 0.7 : 1 }}
     >
       {name.slice(0, 1).toUpperCase()}
     </span>

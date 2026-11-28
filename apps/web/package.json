@@ -20,14 +20,15 @@
     "vitest": "^5.1.2"
   },
   "dependencies": {
+    "@anime-rank/shared": "*",
     "@fontsource/dela-gothic-one": "^5.3.0",
+    "@fontsource/inter": "^5.3.0",
     "@fontsource/zen-kaku-gothic-new": "^5.3.1",
     "framer-motion": "^14.14.0",
     "next": "^16.4.6",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "socket.io-client": "^4.8.4",
-    "zustand": "^5.1.0",
-    "@anime-rank/shared": "*"
+    "zustand": "^5.1.0"
   }
 }

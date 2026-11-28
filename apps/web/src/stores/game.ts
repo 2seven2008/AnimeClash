@@ -3,7 +3,7 @@ import { io, Socket } from 'socket.io-client';
 import { create } from 'zustand';
 import { API_URL, Session } from '@/lib/api';
 
-const STORAGE_KEY = 'kakuzuke.session';
+const STORAGE_KEY = 'animeclash.session';
 type Status = 'idle' | 'connecting' | 'connected' | 'disconnected';
 
 interface GameState {

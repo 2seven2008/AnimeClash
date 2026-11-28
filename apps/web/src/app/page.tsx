@@ -36,10 +36,10 @@ export default function Home() {
     <main className="mx-auto grid min-h-screen max-w-6xl content-center gap-10 px-4 py-12 lg:grid-cols-[1.1fr_1fr]">
       <div className="flex flex-col gap-8">
         <Logo />
-        <h1 className="max-w-xl font-display text-2xl leading-snug sm:text-3xl">Receba um personagem. Escolha o atributo. Só no fim os números aparecem.</h1>
-        <p className="max-w-lg text-lg">Cada jogador recebe cinco personagens de anime sorteados e decide, pelo que sabe da história deles, se cada um entra em Força, Velocidade, Resistência, Inteligência ou Habilidade. A maior média vence.</p>
-        <div className="hidden items-end gap-4 sm:flex" aria-hidden>
-          <CardBack tilt={-8} /><div className="-ml-14 mb-3"><CardBack tilt={3} /></div><div className="-ml-14 mb-6"><CardBack tilt={12} /></div>
+        <h1 className="text-outline max-w-xl text-2xl font-black uppercase leading-tight sm:text-4xl">Receba um personagem. Escolha o atributo. <span className="text-marker">Só no fim os números aparecem.</span></h1>
+        <p className="max-w-lg text-lg text-ink/80">Cada jogador recebe cinco personagens de anime sorteados e decide, pelo que sabe da história deles, se cada um entra em Força, Velocidade, Resistência, Inteligência ou Habilidade. A maior média vence.</p>
+        <div className="hidden items-center gap-3 sm:flex" aria-hidden>
+          <CardBack small tilt={-8} /><span className="vs-text text-6xl">VS</span><CardBack small tilt={8} />
         </div>
       </div>
       <div className="flex flex-col gap-6">

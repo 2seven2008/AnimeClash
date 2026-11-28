@@ -1,8 +1,9 @@
 export function Logo({ size = 'lg' }: { size?: 'sm' | 'lg' }) {
+  const lg = size === 'lg';
   return (
-    <div className="flex items-baseline gap-3">
-      <span className={`font-display leading-none ${size === 'lg' ? 'text-5xl sm:text-7xl' : 'text-2xl'}`}>Kakuzuke</span>
-      <span aria-hidden className={`font-display leading-none text-danger ${size === 'lg' ? 'text-2xl sm:text-3xl' : 'text-sm'}`}>格付け</span>
+    <div className={`flex items-baseline whitespace-nowrap font-black italic uppercase leading-none tracking-tight ${lg ? 'gap-2 text-5xl sm:text-7xl' : 'gap-1.5 text-2xl'}`} aria-label="Anime Clash">
+      <span className="text-outline">Anime</span>
+      <span className="vs-text pr-1">Clash</span>
     </div>
   );
 }

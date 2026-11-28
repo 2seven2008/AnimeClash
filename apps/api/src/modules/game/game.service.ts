@@ -168,8 +168,9 @@ export class GameService implements OnModuleDestroy {
       const c = info.get(id);
       return c ? { name: c.name, anime: c.anime, rarity: c.rarity, imageUrl: c.imageUrl } : { name: '???', anime: '???', rarity: 'comum', imageUrl: null };
     };
+    const boardView = (snap: Record<Attribute, string | null>) =>
+      Object.fromEntries(ATTRIBUTES.map((a: Attribute) => [a, snap[a] ? pub(snap[a]!) : null])) as RoomView['me']['board'];
     const myBoard = room.boardOf(me);
-    const slots = myBoard.snapshot();
     const draw = myBoard.activeDraw;
     const nick = new Map(room.playerList.map((p) => [p.id, p.nickname]));
     let result: MatchResultView | null = null;
@@ -190,11 +191,13 @@ export class GameService implements OnModuleDestroy {
         id: p.id, nickname: p.nickname, connected: p.connected, isHost: p.id === room.hostId,
         filled: Object.values(p.board.snapshot()).filter(Boolean).length,
         placedThisRound: room.phase === 'playing' && !p.board.activeDraw,
+        board: boardView(p.board.snapshot()),
+        current: p.board.activeDraw ? pub(p.board.activeDraw.characterId) : null,
       })),
       me: {
         id: me,
         draw: draw ? { drawId: draw.drawId, ...pub(draw.characterId) } : null,
-        board: Object.fromEntries(ATTRIBUTES.map((a: Attribute) => [a, slots[a] ? pub(slots[a]!) : null])) as RoomView['me']['board'],
+        board: boardView(myBoard.snapshot()),
         freeSlots: myBoard.freeSlots(),
       },
       result, // null até o encerramento: atributos e semente só existem aqui depois do fim

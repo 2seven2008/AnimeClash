@@ -37,6 +37,10 @@ export interface PlayerView {
   isHost: boolean;
   filled: number; // quantos slots já preencheu
   placedThisRound: boolean;
+  /** Quem cada jogador colocou em cada atributo (público: nome/obra/raridade, nunca valores). */
+  board: Record<Attribute, PlacedCharacter | null>;
+  /** Personagem que o jogador recebeu nesta rodada e ainda não colocou (sem drawId). */
+  current: PlacedCharacter | null;
 }
 
 export interface ResultPlayerView {

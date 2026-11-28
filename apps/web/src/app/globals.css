@@ -1,56 +1,77 @@
 @import '@fontsource/dela-gothic-one/400.css';
-@import '@fontsource/zen-kaku-gothic-new/400.css';
-@import '@fontsource/zen-kaku-gothic-new/700.css';
+@import '@fontsource/inter/400.css';
+@import '@fontsource/inter/600.css';
+@import '@fontsource/inter/800.css';
+@import '@fontsource/inter/900.css';
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 :root {
-  --ink: #1b1747;
-  --dot: rgba(27, 23, 71, 0.09);
+  --ink: #f4f4f6;
+  --bg: #09090b;
+  color-scheme: dark;
 }
 html, body { height: 100%; }
-body {
-  @apply bg-table font-body text-ink antialiased;
-  background-image: radial-gradient(var(--dot) 1.2px, transparent 1.3px);
-  background-size: 14px 14px;
+body { @apply bg-table font-body text-ink antialiased; }
+.font-display { font-weight: 900; letter-spacing: -0.01em; }
+
+/* Wallpaper em traço, escurecido e desfocado, fixo atrás de tudo. Troque o arquivo em public/wallpaper.jpg. */
+body::before {
+  content: ''; position: fixed; inset: 0; z-index: -2;
+  background: url('/wallpaper.jpg') center / cover no-repeat;
+  opacity: 0.9; filter: blur(1px);
 }
-:focus-visible { outline: 3px solid #ffd84d; outline-offset: 2px; box-shadow: 0 0 0 5px var(--ink); }
+body::after {
+  content: ''; position: fixed; inset: 0; z-index: -1;
+  background: radial-gradient(ellipse at center, rgba(9,9,11,.25) 0%, rgba(9,9,11,.55) 70%, rgba(9,9,11,.85) 100%);
+}
+
+:focus-visible { outline: 3px solid #ffd60a; outline-offset: 2px; }
 
 @layer components {
-  .panel { @apply rounded-xl border-[3px] border-ink bg-panel shadow-panel; }
-  .btn { @apply inline-flex items-center justify-center gap-2 rounded-lg border-[3px] border-ink px-5 py-3 font-bold shadow-panel-sm transition-transform active:translate-x-[2px] active:translate-y-[2px] active:shadow-none disabled:cursor-not-allowed disabled:opacity-50; }
-  .btn-primary { @apply btn bg-marker; }
-  .btn-ghost { @apply btn bg-panel; }
+  .panel { @apply rounded-2xl border border-white/10 bg-panel/85 shadow-panel backdrop-blur-sm; }
+  .btn { @apply inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3 font-extrabold uppercase tracking-wide transition active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-40; }
+  .btn-primary { @apply btn bg-marker text-table shadow-[0_0_24px_rgba(255,214,10,.25)] hover:brightness-110; }
+  .btn-ghost { @apply btn border-2 border-white/25 bg-panel2/80 text-ink hover:border-white/60; }
   .btn-danger { @apply btn bg-danger text-white; }
-  .field { @apply w-full rounded-lg border-[3px] border-ink bg-white px-4 py-3 font-bold placeholder:font-normal placeholder:text-ink/40; }
+  .field { @apply w-full rounded-xl border-2 border-white/15 bg-panel2 px-4 py-3 font-semibold text-ink placeholder:font-normal placeholder:text-ink/40 focus:border-marker; }
+  .pill { @apply rounded-2xl border-[3px] border-white bg-black px-5 py-1.5 font-display text-4xl font-black tabular-nums sm:text-5xl; }
+}
+
+/* Texto "VS" amarelo com contorno */
+.vs-text {
+  font-family: Inter, system-ui, sans-serif; font-weight: 900; font-style: italic; letter-spacing: -0.06em;
+  background: linear-gradient(180deg, #fff27a 0%, #ffd60a 45%, #b38f00 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  -webkit-text-stroke: 2px #2a2200; filter: drop-shadow(0 4px 0 #000) drop-shadow(0 0 18px rgba(255,214,10,.35));
 }
 
 /* ---------- Cartas e raridade ---------- */
-.rarity-comum { --rc: #8b93a7; } .rarity-incomum { --rc: #2fb574; } .rarity-raro { --rc: #2f80ed; }
-.rarity-epico { --rc: #9b51e0; } .rarity-lendario { --rc: #f2a33a; } .rarity-mitico { --rc: #e5384f; } .rarity-secreto { --rc: #ffffff; }
+.rarity-comum { --rc: #9aa1b2; } .rarity-incomum { --rc: #2fd17f; } .rarity-raro { --rc: #3d8bff; }
+.rarity-epico { --rc: #b266ff; } .rarity-lendario { --rc: #ffb020; } .rarity-mitico { --rc: #ff3d5a; } .rarity-secreto { --rc: #ffffff; }
 
-.card-frame { background: var(--rc); border-radius: 22px; padding: 6px; position: relative; }
-.rarity-epico .card-frame, .rarity-lendario .card-frame { box-shadow: 0 0 0 3px var(--ink), 0 0 26px 2px var(--rc); }
-.rarity-comum .card-frame, .rarity-incomum .card-frame, .rarity-raro .card-frame { box-shadow: 0 0 0 3px var(--ink), 6px 6px 0 3px var(--ink); }
+.card-frame { background: #000; border-radius: 14px; padding: 8px; position: relative; box-shadow: 0 0 0 1px rgba(255,255,255,.08), 0 14px 40px rgba(0,0,0,.7); }
+.rarity-epico .card-frame, .rarity-lendario .card-frame { box-shadow: 0 0 0 2px var(--rc), 0 0 28px 2px color-mix(in srgb, var(--rc) 60%, transparent); }
 .rarity-mitico .card-frame {
-  background: conic-gradient(from var(--a, 0deg), #e5384f, #ff9a3d, #e5384f, #7a1030, #e5384f);
-  box-shadow: 0 0 0 3px var(--ink), 0 0 38px 4px #e5384f99; animation: spin 5s linear infinite;
+  background: conic-gradient(from var(--a, 0deg), #ff3d5a, #ff9a3d, #ff3d5a, #7a1030, #ff3d5a);
+  box-shadow: 0 0 40px 4px #ff3d5a88; animation: spin 5s linear infinite;
 }
 .rarity-secreto .card-frame {
   background: conic-gradient(from var(--a, 0deg), #ff6ec7, #ffe66d, #5cf2c4, #6ec6ff, #b18cff, #ff6ec7);
-  box-shadow: 0 0 0 3px var(--ink), 0 0 44px 6px #b18cff88; animation: spin 4s linear infinite;
+  box-shadow: 0 0 46px 6px #b18cff77; animation: spin 4s linear infinite;
 }
 @property --a { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
 @keyframes spin { to { --a: 360deg; } }
 
 .card-face {
-  border-radius: 17px; overflow: hidden; position: relative; background: var(--ink); color: white;
-  background-image: radial-gradient(rgba(255,255,255,0.10) 1.4px, transparent 1.5px); background-size: 10px 10px;
+  border-radius: 8px; overflow: hidden; position: relative; color: white;
+  background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--rc) 45%, #15151a) 0%, #0d0d10 75%);
 }
 .card-sheen { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(115deg, transparent 35%, rgba(255,255,255,0.28) 50%, transparent 65%); transform: translateX(-120%); animation: sheen 3.2s ease-in-out 0.9s 1 forwards; }
 @keyframes sheen { to { transform: translateX(120%); } }
+.text-outline { text-shadow: 0 2px 0 #000, 0 0 6px rgba(0,0,0,.9), 1px 1px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000; }
 
 @media (prefers-reduced-motion: reduce) {
   .rarity-mitico .card-frame, .rarity-secreto .card-frame, .card-sheen { animation: none; }

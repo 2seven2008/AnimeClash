@@ -9,6 +9,7 @@ import { Avatar } from './Avatar';
 import { CountUp } from './CountUp';
 import { Logo } from './Logo';
 import { RankStamp } from './RankStamp';
+import { ResultsVs } from './ResultsVs';
 
 const ROW_MS = 900;
 
@@ -34,9 +35,12 @@ export function Results({ room }: { room: RoomView }) {
   const iWon = !result.isDraw && result.winnerIds.includes(me);
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-5xl flex-col gap-6 px-4 py-8">
+    <main className={`mx-auto flex min-h-screen flex-col gap-6 px-3 py-6 sm:px-6 ${result.players.length === 2 ? 'max-w-7xl' : 'max-w-5xl'}`}>
       <header className="flex items-center justify-between"><Logo size="sm" /><button className="btn-ghost px-3 py-1 text-sm" onClick={skip} disabled={step >= ATTRIBUTES.length + 2}>Pular animação</button></header>
 
+      {result.players.length === 2 ? (
+        <ResultsVs players={result.players} meId={me} winnerIds={result.winnerIds} step={step} />
+      ) : (
       <section className="panel overflow-hidden" aria-label="Comparação dos jogadores">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[34rem] border-collapse text-left">
@@ -52,13 +56,13 @@ export function Results({ room }: { room: RoomView }) {
             </thead>
             <tbody>
               {ATTRIBUTES.map((a, i) => (
-                <tr key={a} className="border-b-2 border-ink/20 align-top">
+                <tr key={a} className="border-b-2 border-white/10 align-top">
                   <th scope="row" className="sticky left-0 bg-panel p-3 font-bold">{ATTR_LABEL[a]}</th>
                   {result.players.map((p) => {
                     const cell = p.slots[a];
                     const won = p.categoriesWon.includes(a);
                     return (
-                      <td key={p.playerId} className={`p-3 ${i < step && won ? 'bg-marker' : ''}`}>
+                      <td key={p.playerId} className={`p-3 ${i < step && won ? 'bg-marker/90 text-table [&_*]:text-table' : ''}`}>
                         {i < step ? (
                           <>
                             <span className="block font-display text-3xl"><CountUp to={cell.value} /></span>
@@ -68,13 +72,13 @@ export function Results({ room }: { room: RoomView }) {
                             </span>
                             <span className="block truncate text-xs text-ink/60">{cell.character.anime}</span>
                           </>
-                        ) : <span className="font-display text-3xl text-ink/25" aria-label="Oculto">??</span>}
+                        ) : <span className="font-display text-3xl text-ink/20" aria-label="Oculto">??</span>}
                       </td>
                     );
                   })}
                 </tr>
               ))}
-              <tr className="bg-ink/5">
+              <tr className="bg-white/5">
                 <th scope="row" className="sticky left-0 bg-panel p-3 font-display text-lg">Média</th>
                 {result.players.map((p) => (
                   <td key={p.playerId} className="p-3">
@@ -83,7 +87,7 @@ export function Results({ room }: { room: RoomView }) {
                         <span className="font-display text-3xl"><CountUp to={p.average} decimals={2} ms={900} /></span>
                         <RankStamp rank={p.rank} delay={0.5} />
                       </span>
-                    ) : <span className="font-display text-3xl text-ink/25">—</span>}
+                    ) : <span className="font-display text-3xl text-ink/20">—</span>}
                     {step > ATTRIBUTES.length - 1 && <span className="mt-1 block text-xs text-ink/65">{p.categoriesWon.length} {p.categoriesWon.length === 1 ? 'categoria vencida' : 'categorias vencidas'}</span>}
                   </td>
                 ))}
@@ -92,9 +96,10 @@ export function Results({ room }: { room: RoomView }) {
           </table>
         </div>
       </section>
+      )}
 
       {step >= ATTRIBUTES.length + 2 && (
-        <motion.section initial={{ y: 16, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className={`panel p-6 text-center ${iWon ? 'bg-marker' : ''}`} aria-live="polite">
+        <motion.section initial={{ y: 16, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className={`panel p-6 text-center ${iWon ? 'border-marker shadow-[0_0_40px_rgba(255,214,10,.35)]' : ''}`} aria-live="polite">
           <p className="font-display text-3xl sm:text-5xl">
             {result.isDraw ? `Empate entre ${winners.map((w) => w.nickname).join(' e ')}` : iWon ? 'Você venceu!' : `${winners[0].nickname} venceu`}
           </p>

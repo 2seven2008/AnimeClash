@@ -1,12 +1,12 @@
 # Colocar o jogo online (grátis): Render + MongoDB Atlas
 
-Resultado: um site `https://kakuzuke-web.onrender.com` onde você cria uma sala e manda o link para os amigos.
+Resultado: um site `https://anime-clash-web.onrender.com` onde você cria uma sala e manda o link para os amigos.
 
 | Peça | Onde | Plano |
 |---|---|---|
-| Site (Next.js) | Render — `kakuzuke-web` | Free |
-| API + WebSocket (NestJS) | Render — `kakuzuke-api` | Free |
-| Estado das salas | Render Key Value — `kakuzuke-kv` | Free |
+| Site (Next.js) | Render — `anime-clash-web` | Free |
+| API + WebSocket (NestJS) | Render — `anime-clash-api` | Free |
+| Estado das salas | Render Key Value — `anime-clash-kv` | Free |
 | Banco | MongoDB Atlas | M0 (free) |
 
 > **Plano grátis do Render:** os serviços "dormem" após ~15 min sem uso. O primeiro acesso depois disso leva ~1 minuto para acordar. Partidas em andamento mantêm a API acordada.
@@ -23,12 +23,10 @@ Resultado: um site `https://kakuzuke-web.onrender.com` onde você cria uma sala 
 O Render faz deploy a partir de um repositório. Crie um repositório **privado** no GitHub e envie o projeto
 (o `.gitignore` já impede o envio de `.env`, `.env.local`, `node_modules`, `dist` e `.dev-db`).
 
+O repositório local já existe (branch `main`). Depois de criar o repositório vazio no GitHub:
+
 ```powershell
-git init
-git add .
-git commit -m "Kakuzuke"
-git branch -M main
-git remote add origin https://github.com/SEU_USUARIO/kakuzuke.git
+git remote add origin https://github.com/SEU_USUARIO/anime-clash.git
 git push -u origin main
 ```
 
@@ -37,14 +35,14 @@ git push -u origin main
 1. Em <https://dashboard.render.com> → **New → Blueprint** → escolha o repositório. O Render lê o `render.yaml`.
 2. Ele pede as variáveis marcadas como `sync: false`:
    - `MONGO_URI` → a string do Atlas (passo 1).
-   - `WEB_ORIGIN` → `https://kakuzuke-web.onrender.com`
-   - `NEXT_PUBLIC_API_URL` → `https://kakuzuke-api.onrender.com`
+   - `WEB_ORIGIN` → `https://anime-clash-web.onrender.com`
+   - `NEXT_PUBLIC_API_URL` → `https://anime-clash-api.onrender.com`
 
-   Se algum nome estiver ocupado, o Render adiciona um sufixo (ex.: `kakuzuke-web-ab12`). Confira as URLs reais
+   Se algum nome estiver ocupado, o Render adiciona um sufixo (ex.: `anime-clash-web-ab12`). Confira as URLs reais
    nos serviços e, se forem diferentes, corrija as duas variáveis e clique em **Manual Deploy** nos dois serviços
    (o site precisa ser reconstruído porque a URL da API entra no build).
 3. `JWT_SECRET` é gerado automaticamente; `REDIS_URL` é ligado ao Key Value automaticamente.
-4. Aguarde o build (5–10 min na primeira vez). Teste `https://kakuzuke-api.onrender.com/health` → `{"ok":true,"db":"up"}`.
+4. Aguarde o build (5–10 min na primeira vez). Teste `https://anime-clash-api.onrender.com/health` → `{"ok":true,"db":"up"}`.
 
 ## 4. Personagens
 

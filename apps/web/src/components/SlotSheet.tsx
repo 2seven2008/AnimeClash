@@ -4,41 +4,60 @@ import { ATTR_HINT, ATTR_LABEL, RARITY_LABEL } from '@/lib/labels';
 
 interface Props {
   board: Record<Attribute, PlacedCharacter | null>;
-  selected: Attribute | null;
-  canChoose: boolean;
-  onSelect: (a: Attribute) => void;
+  /** 'left' = caixa à esquerda do nome (seu lado); 'right' = espelhado (adversário). */
+  side: 'left' | 'right';
+  selected?: Attribute | null;
+  canChoose?: boolean;
+  onSelect?: (a: Attribute) => void;
+  label: string;
 }
 
-/** Ficha de scouting: cinco slots. Livres são escolhas; ocupados mostram quem já está lá. */
-export function SlotSheet({ board, selected, canChoose, onSelect }: Props) {
+/**
+ * Coluna de cinco atributos. Livre = caixa "?"; ocupado = caixa na cor da raridade com o personagem abaixo do nome.
+ * Só a coluna do próprio jogador é clicável.
+ */
+export function SlotSheet({ board, side, selected = null, canChoose = false, onSelect, label }: Props) {
+  const mirror = side === 'right';
   return (
-    <ul className="flex flex-col gap-3" aria-label="Atributos">
+    <ul className="flex flex-col gap-3 sm:gap-4" aria-label={label}>
       {ATTRIBUTES.map((a) => {
         const placed = board[a];
         const isSel = selected === a;
+        const clickable = !!onSelect && canChoose && !placed;
+        const box = (
+          <span
+            aria-hidden
+            className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-2xl font-black transition sm:h-12 sm:w-12 xl:h-14 xl:w-14 xl:text-3xl ${
+              placed ? `rarity-${placed.rarity} text-white` : isSel ? 'bg-marker text-table shadow-[0_0_22px_rgba(255,214,10,.6)]' : 'bg-slot text-table'
+            } ${clickable && !isSel ? 'group-hover:bg-white group-hover:shadow-[0_0_18px_rgba(255,255,255,.35)]' : ''}`}
+            style={placed ? { background: 'var(--rc)' } : undefined}
+          >
+            {placed ? placed.name.slice(0, 1) : isSel ? '✓' : '?'}
+          </span>
+        );
+        const text = (
+          <span className={`min-w-0 ${mirror ? 'text-right' : 'text-left'}`}>
+            <span className="text-outline block truncate text-sm font-black uppercase leading-none tracking-wide sm:text-xl xl:text-3xl">{ATTR_LABEL[a]}</span>
+            {placed ? (
+              <span className={`rarity-${placed.rarity} mt-1 block truncate text-[11px] font-bold sm:text-xs`}>
+                <span style={{ color: 'var(--rc)' }} aria-label={RARITY_LABEL[placed.rarity]}>●</span> {placed.name}
+              </span>
+            ) : (
+              <span className="mt-1 hidden truncate text-[11px] font-semibold text-ink/55 xl:block">{clickable ? ATTR_HINT[a] : ' '}</span>
+            )}
+          </span>
+        );
         return (
           <li key={a}>
             <button
               type="button"
-              disabled={!!placed || !canChoose}
-              aria-pressed={isSel}
-              onClick={() => onSelect(a)}
-              className={`panel w-full p-3 text-left transition-transform ${placed ? 'bg-ink/5 shadow-none' : isSel ? 'translate-x-[2px] translate-y-[2px] bg-marker shadow-panel-sm' : canChoose ? 'hover:-translate-y-0.5' : 'opacity-70'}`}
+              disabled={!clickable}
+              aria-pressed={onSelect ? isSel : undefined}
+              aria-label={`${ATTR_LABEL[a]}${placed ? `: ${placed.name}` : ': livre'}`}
+              onClick={() => onSelect?.(a)}
+              className={`group flex w-full items-center gap-3 ${mirror ? 'flex-row-reverse' : ''} disabled:cursor-default ${clickable ? 'cursor-pointer' : ''}`}
             >
-              <span className="flex items-center justify-between gap-3">
-                <span>
-                  <span className="block font-display text-lg leading-tight">{ATTR_LABEL[a]}</span>
-                  <span className="block text-xs text-ink/65">{ATTR_HINT[a]}</span>
-                </span>
-                {placed ? (
-                  <span className={`rarity-${placed.rarity} flex max-w-[48%] items-center gap-2 text-right`}>
-                    <span className="h-8 w-2 shrink-0 rounded-full border-2 border-ink" style={{ background: 'var(--rc)' }} aria-label={RARITY_LABEL[placed.rarity]} />
-                    <span className="min-w-0"><span className="block truncate text-sm font-bold">{placed.name}</span><span className="block truncate text-xs text-ink/65">{placed.anime}</span></span>
-                  </span>
-                ) : (
-                  <span aria-hidden className="h-9 w-9 shrink-0 rounded-lg border-[3px] border-dashed border-ink/40" />
-                )}
-              </span>
+              {box}{text}
             </button>
           </li>
         );
