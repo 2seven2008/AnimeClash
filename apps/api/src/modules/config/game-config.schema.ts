@@ -11,6 +11,10 @@ export class GameConfig {
 
   @Prop({ type: [{ _id: false, rank: String, min: Number }], default: undefined })
   rankThresholds?: { rank: string; min: number }[];
+
+  /** Efeitos visuais (contagem, roleta, container). Validado no serviço. */
+  @Prop({ type: Object })
+  effects?: Record<string, unknown>;
 }
 export type GameConfigDocument = HydratedDocument<GameConfig>;
 export const GameConfigSchema = SchemaFactory.createForClass(GameConfig);

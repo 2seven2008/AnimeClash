@@ -11,6 +11,9 @@ export function Boot() {
   const pathname = usePathname();
   useEffect(() => { hydrate(); }, [hydrate]);
   useEffect(() => { if (hydrated && session) connect(); }, [hydrated, session, connect]);
-  useEffect(() => { if (room && pathname !== `/room/${room.code}`) router.replace(`/room/${room.code}`); }, [room, pathname, router]);
+  // O painel admin é exceção: estar numa sala não pode impedir de abrir /admin.
+  useEffect(() => {
+    if (room && pathname !== `/room/${room.code}` && !pathname.startsWith('/admin')) router.replace(`/room/${room.code}`);
+  }, [room, pathname, router]);
   return <StatusBar />;
 }

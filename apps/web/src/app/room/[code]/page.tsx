@@ -20,8 +20,11 @@ export default function RoomPage() {
   useEffect(() => { if (hydrated && !session) router.replace(`/?sala=${encodeURIComponent(target)}`); }, [hydrated, session, router, target]);
 
   // Entrada por link/código: o servidor decide se pode entrar (reconexão incluída).
+  // Só tenta UMA vez por código, e nunca depois de já ter estado na sala: quem clicou em "Sair"
+  // fica com room = null por um instante antes de voltar ao início, e não pode ser recolocado na sala.
   useEffect(() => {
-    if (!session || status !== 'connected' || room?.code === target || attempted.current === target) return;
+    if (room?.code === target) { attempted.current = target; wasInRoom.current = true; return; }
+    if (!session || status !== 'connected' || wasInRoom.current || attempted.current === target) return;
     attempted.current = target;
     void request(EVENTS.roomJoin, { code: target }).then((ack) => {
       if (!ack.ok) { useGame.setState({ notice: errorMessage(ack.error) }); router.replace('/'); }

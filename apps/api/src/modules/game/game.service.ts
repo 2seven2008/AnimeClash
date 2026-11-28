@@ -1,9 +1,10 @@
 import { randomInt } from 'node:crypto';
 import { EventEmitter } from 'node:events';
 import { Inject, Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
-import { ATTRIBUTES, Attribute, MatchResultView, PlacedCharacter, RoomView, TOTAL_ROUNDS } from '@anime-rank/shared';
+import { ATTRIBUTES, Attribute, DEFAULT_EFFECTS, EffectsConfig, MatchResultView, PlacedCharacter, RoomView, TOTAL_ROUNDS } from '@anime-rank/shared';
 import { DomainError } from '../../domain/errors';
-import { GameRoom, RoomSettings, Visibility } from '../../domain/match/game-room';
+import { GameRoom, NO_TIMING, RoomSettings, Visibility } from '../../domain/match/game-room';
+import { timingFrom } from '../config/game-config.service';
 import { AuditService } from '../audit/audit.service';
 import { CharactersService } from '../characters/characters.service';
 import { GameConfigService } from '../config/game-config.service';
@@ -110,7 +111,10 @@ export class GameService implements OnModuleDestroy {
   async start(hostId: string): Promise<void> {
     const code = await this.requireActive(hostId);
     const [pool, cfg] = await Promise.all([this.characters.getApprovedPool(), this.config.get()]);
-    await this.mutate(code, (r) => r.start(hostId, pool, cfg.rarityWeights, Date.now()));
+    // Efeitos ficam fixados na partida: mudar o painel admin não afeta partidas em andamento.
+    const effects = cfg.effects ?? DEFAULT_EFFECTS;
+    const timing = cfg.effects ? timingFrom(cfg.effects) : NO_TIMING;
+    await this.mutate(code, (r) => r.start(hostId, pool, cfg.rarityWeights, Date.now(), timing, effects));
     this.logger.log(JSON.stringify({ event: 'match.started', code }));
   }
 
@@ -187,6 +191,8 @@ export class GameService implements OnModuleDestroy {
     return {
       code: room.code, phase: room.phase, hostId: room.hostId, settings: room.settings, commitment: room.commitment,
       round: room.round, totalRounds: TOTAL_ROUNDS, roundEndsAt: room.roundEndsAt, serverNow: Date.now(),
+      timeline: room.timeline,
+      effects: (room.presentation as EffectsConfig | null) ?? DEFAULT_EFFECTS,
       players: room.playerList.map((p) => ({
         id: p.id, nickname: p.nickname, connected: p.connected, isHost: p.id === room.hostId,
         filled: Object.values(p.board.snapshot()).filter(Boolean).length,

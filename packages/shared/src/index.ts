@@ -60,6 +60,61 @@ export interface MatchResultView {
   verification: { matchId: string; commitment: string; seed: string };
 }
 
+// ---------- Efeitos visuais (configuráveis pelo admin) ----------
+export interface EffectsConfig {
+  /** Contagem regressiva antes da 1ª rodada (0 = desligada). */
+  countdownSeconds: number;
+  /** Animação de entrada das caixas de atributo depois da contagem. */
+  buttonsIntro: boolean;
+  /** Roleta (caça-níquel) ao receber cada personagem. */
+  rouletteEnabled: boolean;
+  rouletteMs: number;
+  /** Quantos personagens passam na roleta antes de parar (só visual). */
+  rouletteItems: number;
+  /** Efeito de "container" para raridades altas. */
+  containerEnabled: boolean;
+  containerMinRarity: Rarity;
+  containerMs: number;
+  /** Tremor de tela e partículas no efeito de container. */
+  screenShake: boolean;
+  particles: boolean;
+}
+
+export const DEFAULT_EFFECTS: EffectsConfig = {
+  countdownSeconds: 5,
+  buttonsIntro: true,
+  rouletteEnabled: true,
+  rouletteMs: 3000,
+  rouletteItems: 28,
+  containerEnabled: true,
+  containerMinRarity: 'lendario',
+  containerMs: 2200,
+  screenShake: true,
+  particles: true,
+};
+
+/** Limites aceitos pelo servidor (o painel admin usa os mesmos). */
+export const EFFECT_LIMITS = {
+  countdownSeconds: [0, 10],
+  rouletteMs: [800, 8000],
+  rouletteItems: [8, 80],
+  containerMs: [500, 6000],
+} as const;
+
+export const rarityRank = (r: Rarity) => RARITIES.indexOf(r);
+
+/** Dados públicos de um personagem para a vitrine da roleta (sem id e sem atributos). */
+export type ShowcaseCharacter = PlacedCharacter;
+
+/** Linha do tempo da rodada, definida pelo servidor. Antes de `opensAt` o servidor recusa escolhas. */
+export interface RoundTimeline {
+  /** Fim da contagem inicial (só na 1ª rodada; senão null). */
+  countdownEndsAt: number | null;
+  rollStartsAt: number;
+  rollEndsAt: number;
+  opensAt: number;
+}
+
 export interface RoomView {
   code: string;
   phase: Phase;
@@ -70,6 +125,9 @@ export interface RoomView {
   round: number;
   totalRounds: number;
   roundEndsAt: number | null;
+  timeline: RoundTimeline | null;
+  /** Efeitos fixados no início da partida (iguais para todos). */
+  effects: EffectsConfig;
   serverNow: number;
   me: {
     id: string;

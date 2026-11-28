@@ -23,6 +23,7 @@ const DOMAIN_STATUS: Record<DomainErrorCode, HttpStatus> = {
   ALREADY_IN_ROOM: HttpStatus.CONFLICT,
   NO_ACTIVE_ROOM: HttpStatus.NOT_FOUND,
   REVEAL_FAILED: HttpStatus.INTERNAL_SERVER_ERROR,
+  ROUND_NOT_OPEN: HttpStatus.CONFLICT,
 };
 
 /** Tratamento centralizado de erros: nunca vaza stack trace nem detalhes internos. */
@@ -33,7 +34,9 @@ export class AllExceptionsFilter implements ExceptionFilter {
   catch(exception: unknown, host: ArgumentsHost): void {
     const res = host.switchToHttp().getResponse();
     if (exception instanceof DomainError) {
-      res.status(DOMAIN_STATUS[exception.code]).json({ error: exception.code });
+      // Mensagem só para erros de configuração (texto escrito por nós, útil no painel admin).
+      const detail = exception.code === 'INVALID_CONFIG' && exception.message !== exception.code ? { message: exception.message } : {};
+      res.status(DOMAIN_STATUS[exception.code]).json({ error: exception.code, ...detail });
       return;
     }
     if (exception instanceof HttpException) {

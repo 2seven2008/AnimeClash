@@ -19,7 +19,8 @@ export type DomainErrorCode =
   | 'INVALID_SETTINGS'
   | 'ALREADY_IN_ROOM'
   | 'NO_ACTIVE_ROOM'
-  | 'REVEAL_FAILED';
+  | 'REVEAL_FAILED'
+  | 'ROUND_NOT_OPEN';
 
 export class DomainError extends Error {
   constructor(public readonly code: DomainErrorCode, message?: string) {

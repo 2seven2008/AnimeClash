@@ -58,6 +58,19 @@ export class CharactersService {
     return docs.map((d) => ({ id: String(d._id), rarity: d.rarity }));
   }
 
+  /**
+   * Vitrine pública para a roleta: nome/obra/raridade/imagem dos aprovados, SEM id e SEM atributos.
+   * Cache curto em memória para não consultar o banco a cada partida.
+   */
+  private showcaseCache: { at: number; data: { name: string; anime: string; rarity: Rarity; imageUrl: string | null }[] } | null = null;
+  async showcase() {
+    if (this.showcaseCache && Date.now() - this.showcaseCache.at < 60_000) return this.showcaseCache.data;
+    const docs = await this.model.find({ status: 'approved' }).select('name anime rarity imageUrl -_id').limit(500).lean();
+    const data = docs.map((d) => ({ name: d.name, anime: d.anime, rarity: d.rarity, imageUrl: d.imageUrl ?? null }));
+    this.showcaseCache = { at: Date.now(), data };
+    return data;
+  }
+
   /** Dados visíveis ao jogador no momento do sorteio. */
   async getPublicFields(id: string) {
     const doc = await this.model.findById(id).select('name anime rarity imageUrl').lean();

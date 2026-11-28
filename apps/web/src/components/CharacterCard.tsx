@@ -10,7 +10,7 @@ export function CharacterCard({ c, reveal = false, small = false }: { c: PlacedC
   const strong = ['epico', 'lendario', 'mitico', 'secreto'].includes(c.rarity);
   return (
     <motion.div
-      className={`rarity-${c.rarity} ${small ? 'w-28' : 'w-36 sm:w-44 xl:w-60'} select-none`}
+      className={`rarity-${c.rarity} ${small ? 'w-28' : 'w-36 sm:w-44 xl:w-60 short:w-28'} select-none`}
       initial={animate ? { rotateY: 100, scale: 0.8, opacity: 0 } : false}
       animate={{ rotateY: 0, scale: 1, opacity: 1 }}
       transition={{ type: 'spring', stiffness: 140, damping: 14 }}
@@ -44,7 +44,7 @@ export function CharacterCard({ c, reveal = false, small = false }: { c: PlacedC
 /** Verso da carta: personagem oculto ou aguardando. */
 export function CardBack({ tilt = 0, label, small = false }: { tilt?: number; label?: string; small?: boolean }) {
   return (
-    <div className={small ? 'w-28' : 'w-36 sm:w-44 xl:w-60'} style={{ transform: `rotate(${tilt}deg)` }}>
+    <div className={small ? 'w-28' : 'w-36 sm:w-44 xl:w-60 short:w-28'} style={{ transform: `rotate(${tilt}deg)` }}>
       <div className="card-frame">
         <div className="card-face flex aspect-square flex-col items-center justify-center gap-2" style={{ ['--rc' as string]: '#3a3a44' }}>
           <span className="font-black text-6xl text-marker sm:text-7xl">?</span>

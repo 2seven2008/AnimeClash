@@ -1,7 +1,7 @@
-import { Ack, EVENTS, RoomView } from '@anime-rank/shared';
+import { Ack, EVENTS, RoomView, ShowcaseCharacter } from '@anime-rank/shared';
 import { io, Socket } from 'socket.io-client';
 import { create } from 'zustand';
-import { API_URL, Session } from '@/lib/api';
+import { api, API_URL, Session } from '@/lib/api';
 
 const STORAGE_KEY = 'animeclash.session';
 type Status = 'idle' | 'connecting' | 'connected' | 'disconnected';
@@ -21,7 +21,12 @@ interface GameState {
   request: <T extends object = object>(event: string, payload?: unknown) => Promise<Ack<T>>;
   setQueued: (q: boolean) => void;
   dismissNotice: () => void;
+  /** Personagens públicos usados como "figurantes" na roleta (sem atributos). */
+  showcase: ShowcaseCharacter[];
+  loadShowcase: () => void;
 }
+
+let showcaseLoading = false;
 
 let socket: Socket | null = null;
 
@@ -62,4 +67,11 @@ export const useGame = create<GameState>((set, get) => ({
 
   setQueued: (queued) => set({ queued }),
   dismissNotice: () => set({ notice: null }),
+
+  showcase: [],
+  loadShowcase: () => {
+    if (showcaseLoading || get().showcase.length) return;
+    showcaseLoading = true;
+    api.showcase().then((showcase) => set({ showcase })).catch(() => undefined).finally(() => { showcaseLoading = false; });
+  },
 }));

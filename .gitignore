@@ -6,3 +6,4 @@ dist
 .env.local
 .next
 *.tsbuildinfo
+.dev-admin.local.txt

@@ -33,5 +33,9 @@ const ERRORS: Record<string, string> = {
   DRAW_MISMATCH: 'Esse personagem não é o da sua rodada.',
   TIMEOUT: 'O servidor demorou para responder. Tente novamente.',
   OFFLINE: 'Sem conexão com o servidor.',
+  ROUND_NOT_OPEN: 'Aguarde a roleta parar.',
+  FORBIDDEN: 'Acesso restrito a administradores.',
+  INVALID_CONFIG: 'Configuração inválida.',
+  CHARACTER_NOT_FOUND: 'Personagem não encontrado.',
 };
 export const errorMessage = (code: string) => ERRORS[code] ?? 'Algo deu errado. Tente novamente.';

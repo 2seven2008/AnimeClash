@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { ATTRIBUTES, Attribute, AttributeValues, RankLetter } from '@anime-rank/shared';
+import { ATTRIBUTES, Attribute, AttributeValues, RankLetter, Rarity } from '@anime-rank/shared';
 import { RankThreshold } from '../defaults';
 import { commitSeed, generateSeed, rngFor } from '../draw/commit-reveal';
 import { drawCharacter, PoolEntry, RarityWeights } from '../draw/weighted-draw';
@@ -59,9 +59,28 @@ export interface RoomSnapshot {
   createdAt: number;
   startedAt: number | null;
   finishedAt: number | null;
+  /** Ausentes em snapshots antigos: tratados como "sem animação". */
+  timing?: RoundTiming | null;
+  timeline?: Timeline | null;
+  /** Configuração visual fixada no início (opaca para o domínio). */
+  presentation?: unknown;
 }
 
 export interface Revealed { attributes: AttributeValues; version: number }
+
+/**
+ * Tempos de apresentação de cada rodada. O servidor só aceita escolhas depois de `opensAt`,
+ * então nenhum cliente ganha tempo pulando animações.
+ */
+export interface RoundTiming {
+  introMs: number; // contagem antes da 1ª rodada
+  rollMs: number; // roleta
+  highlightMs: number; // efeito extra quando alguém tira raridade alta
+  highlightRarities: Rarity[];
+}
+export const NO_TIMING: RoundTiming = { introMs: 0, rollMs: 0, highlightMs: 0, highlightRarities: [] };
+
+export interface Timeline { countdownEndsAt: number | null; rollStartsAt: number; rollEndsAt: number; opensAt: number }
 
 interface PlayerRuntime { id: string; nickname: string; connected: boolean; disconnectedAt: number | null; board: PlayerBoard }
 
@@ -107,6 +126,8 @@ export class GameRoom {
   get commitment() { return this.d.commitment; }
   get seedHex() { return this.d.seedHex; }
   get result() { return this.d.result; }
+  get timeline(): Timeline | null { return this.d.timeline ?? null; }
+  get presentation(): unknown { return this.d.presentation ?? null; }
   get isEmpty() { return this.players.length === 0; }
   get playerList(): ReadonlyArray<Readonly<PlayerRuntime>> { return this.players; }
   isMember(id: string) { return this.players.some((p) => p.id === id); }
@@ -152,7 +173,7 @@ export class GameRoom {
   }
 
   // ---- partida ----
-  start(hostId: string, pool: PoolEntry[], weights: RarityWeights, now: number): void {
+  start(hostId: string, pool: PoolEntry[], weights: RarityWeights, now: number, timing: RoundTiming = NO_TIMING, presentation: unknown = null): void {
     this.requireHost(hostId); this.requirePhase('lobby');
     if (this.players.length < MIN_PLAYERS) throw new DomainError('NOT_ENOUGH_PLAYERS');
     const eligible = pool.filter((e) => weights[e.rarity] > 0).length;
@@ -162,6 +183,8 @@ export class GameRoom {
     this.d.commitment = commitSeed(seed, this.d.matchId);
     this.d.pool = pool.map((e) => ({ id: e.id, rarity: e.rarity }));
     this.d.weights = { ...weights };
+    this.d.timing = { ...timing, highlightRarities: [...timing.highlightRarities] };
+    this.d.presentation = presentation;
     this.d.phase = 'playing';
     this.d.startedAt = now;
     this.d.round = 1;
@@ -171,6 +194,8 @@ export class GameRoom {
   place(playerId: string, requestId: string, drawId: string, attribute: string, now: number): { duplicate: boolean } {
     this.requirePhase('playing');
     const p = this.requireMember(playerId);
+    const opensAt = this.d.timeline?.opensAt ?? 0;
+    if (now < opensAt) throw new DomainError('ROUND_NOT_OPEN');
     const res = p.board.place(requestId, drawId, attribute);
     if (res.duplicate) return { duplicate: true };
     this.d.choiceLog.push({ round: this.d.round, playerId, attribute: res.attribute, characterId: res.characterId, auto: false, at: now });
@@ -203,7 +228,7 @@ export class GameRoom {
     for (const p of this.players) {
       if (!p.board.activeDraw) continue;
       if (this.d.roundEndsAt !== null) times.push(this.d.roundEndsAt);
-      if (!p.connected && p.disconnectedAt !== null) times.push(p.disconnectedAt + graceMs);
+      if (!p.connected && p.disconnectedAt !== null) times.push(Math.max(p.disconnectedAt + graceMs, this.d.timeline?.opensAt ?? 0));
     }
     return times.length ? Math.min(...times) : null;
   }
@@ -249,6 +274,9 @@ export class GameRoom {
   private dealRound(now: number): void {
     const seed = Buffer.from(this.d.seedHex!, 'hex');
     const used = new Set(this.d.drawLog.map((l) => l.characterId)); // sem repetição na partida inteira
+    const rarityOf = new Map(this.d.pool!.map((e) => [e.id, e.rarity]));
+    const timing = this.d.timing ?? NO_TIMING;
+    let highlight = false;
     for (const p of this.players) {
       const characterId = drawCharacter(this.d.pool!, this.d.weights!, used, rngFor(seed, `draw:${this.d.drawCounter}`));
       if (!characterId) throw new DomainError('POOL_TOO_SMALL');
@@ -257,17 +285,25 @@ export class GameRoom {
       p.board.receiveDraw({ drawId, characterId });
       this.d.drawLog.push({ index: this.d.drawCounter, round: this.d.round, playerId: p.id, characterId, drawId });
       this.d.drawCounter++;
+      if (timing.highlightRarities.includes(rarityOf.get(characterId)!)) highlight = true;
     }
-    this.d.roundEndsAt = this.d.settings.roundSeconds ? now + this.d.settings.roundSeconds * 1000 : null;
+    // Linha do tempo: [contagem (só 1ª rodada)] -> roleta -> [destaque de raridade alta] -> escolhas liberadas.
+    const countdownEndsAt = this.d.round === 1 && timing.introMs > 0 ? now + timing.introMs : null;
+    const rollStartsAt = countdownEndsAt ?? now;
+    const rollEndsAt = rollStartsAt + timing.rollMs;
+    const opensAt = rollEndsAt + (highlight ? timing.highlightMs : 0);
+    this.d.timeline = { countdownEndsAt, rollStartsAt, rollEndsAt, opensAt };
+    this.d.roundEndsAt = this.d.settings.roundSeconds ? opensAt + this.d.settings.roundSeconds * 1000 : null;
   }
 
   private advance(now: number): void {
     if (!this.players.every((p) => !p.board.activeDraw)) return;
     if (this.d.round < TOTAL_ROUNDS) { this.d.round++; this.dealRound(now); }
-    else { this.d.phase = 'finished'; this.d.roundEndsAt = null; }
+    else { this.d.phase = 'finished'; this.d.roundEndsAt = null; this.d.timeline = null; }
   }
 
   private isOverdue(p: PlayerRuntime, now: number, graceMs: number): boolean {
+    if (now < (this.d.timeline?.opensAt ?? 0)) return false; // ninguém é jogado automaticamente durante a roleta
     if (this.d.roundEndsAt !== null && now >= this.d.roundEndsAt) return true;
     return !p.connected && p.disconnectedAt !== null && now - p.disconnectedAt >= graceMs;
   }
