@@ -1,6 +1,6 @@
 /**
  * Autenticação do Worker: sessões aleatórias guardadas no D1 (só o hash) e entregues em cookie HttpOnly.
- * Jogadores entram como convidado (só apelido). Admin entra com o segredo ADMIN_TOKEN.
+ * Jogadores entram como convidado (só apelido). Admin entra com usuário e senha (segredos ADMIN_USERNAME / ADMIN_PASSWORD).
  * Ninguém usa senha: sem hash caro de senha, cabe no limite de CPU do plano grátis.
  */
 export interface User { id: string; nick: string; role: 'player' | 'admin' }
@@ -64,11 +64,34 @@ export async function createGuest(db: D1Database, nickname: string, now = Date.n
   return 'USER_EXISTS';
 }
 
-/** Compara o token de admin em tempo constante (hash dos dois lados para igualar tamanhos). */
-export async function isAdminToken(given: unknown, expected: string | undefined): Promise<boolean> {
-  if (typeof given !== 'string' || !expected || expected.length < 32 || given.length > 512) return false;
+const sameSecret = async (given: string, expected: string) => {
   const [a, b] = await Promise.all([given, expected].map((s) => crypto.subtle.digest('SHA-256', new TextEncoder().encode(s))));
-  return crypto.subtle.timingSafeEqual(a, b);
+  return crypto.subtle.timingSafeEqual(a, b); // hash dos dois lados: compara em tempo constante mesmo com tamanhos diferentes
+};
+
+/**
+ * Login do admin contra os segredos do Cloudflare (não ficam no banco, por isso não precisam de hash lento).
+ * Sem segredos configurados, ou senha com menos de 12 caracteres, o login de admin fica desligado.
+ */
+export async function isAdminLogin(username: string, password: string, env: { ADMIN_USERNAME?: string; ADMIN_PASSWORD?: string }): Promise<boolean> {
+  if (!env.ADMIN_USERNAME || !env.ADMIN_PASSWORD || env.ADMIN_PASSWORD.length < 12) return false;
+  const [u, p] = await Promise.all([sameSecret(username, env.ADMIN_USERNAME), sameSecret(password, env.ADMIN_PASSWORD)]);
+  return u && p;
+}
+
+export const MAX_LOGIN_FAILURES = 5;
+export const LOGIN_WINDOW_MS = 15 * 60 * 1000;
+
+/** Quantas tentativas erradas este IP fez na janela atual. */
+export async function recentFailures(db: D1Database, ip: string, now = Date.now()): Promise<number> {
+  return (await db.prepare('SELECT COUNT(*) AS n FROM login_failures WHERE ip = ? AND at > ?').bind(ip, now - LOGIN_WINDOW_MS).first<{ n: number }>())?.n ?? 0;
+}
+
+export async function recordFailure(db: D1Database, ip: string, now = Date.now()): Promise<void> {
+  await db.batch([
+    db.prepare('DELETE FROM login_failures WHERE at <= ?').bind(now - LOGIN_WINDOW_MS),
+    db.prepare('INSERT INTO login_failures (ip, at) VALUES (?, ?)').bind(ip, now),
+  ]);
 }
 
 /** Garante a linha do usuário admin (id fixo) para a sessão poder apontar para ele. */

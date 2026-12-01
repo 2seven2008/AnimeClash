@@ -1,4 +1,4 @@
-import type { AttributeValues, EffectsConfig, Rarity, ShowcaseCharacter } from '@anime-rank/shared';
+import type { AttributeValues, EffectsConfig, Rarity, ShowcaseCharacter, ThemeConfig } from '@anime-rank/shared';
 
 /**
  * Endereço do Worker. Produção: mesma origem do site (''). Desenvolvimento: mesmo host da página na porta 8787,
@@ -27,7 +27,7 @@ export interface AdminCharacter {
   rarity: Rarity; tags: string[]; categories: string[]; status: CharacterStatus; version: number; attributes: AttributeValues;
 }
 export type CharacterInput = Pick<AdminCharacter, 'name' | 'anime' | 'rarity' | 'attributes'> & Partial<Pick<AdminCharacter, 'description' | 'tags' | 'categories'>> & { imageUrl?: string; imageLicense?: string };
-export interface AdminConfig { rarityWeights: Record<Rarity, number>; rankThresholds: { rank: string; min: number }[]; effects: EffectsConfig }
+export interface AdminConfig { rarityWeights: Record<Rarity, number>; rankThresholds: { rank: string; min: number }[]; effects: EffectsConfig; theme: ThemeConfig }
 
 export class ApiError extends Error { constructor(public code: string, public detail?: string) { super(code); } }
 
@@ -53,13 +53,13 @@ async function call<T>(path: string, init: Init = {}): Promise<T> {
 
 export const api = {
   guest: (nickname: string) => call<Session>('/api/auth/guest', { method: 'POST', body: { nickname } }),
-  adminLogin: (token: string) => call<Session>('/api/auth/admin', { method: 'POST', body: { token } }),
+  adminLogin: (username: string, password: string) => call<Session>('/api/auth/admin', { method: 'POST', body: { username, password } }),
   logout: () => call<void>('/api/auth/logout', { method: 'POST' }),
   me: () => call<Session>('/api/me'),
   activeRoom: () => call<{ code: string | null }>('/api/me/active-room'),
   createRoom: (settings: { maxPlayers: number; roundSeconds: number | null }) => call<{ code: string }>('/api/rooms', { method: 'POST', body: settings }),
   // públicos (sem atributos)
-  publicConfig: () => call<{ effects: EffectsConfig }>('/api/public/config'),
+  publicConfig: () => call<{ effects: EffectsConfig; theme: ThemeConfig }>('/api/public/config'),
   showcase: () => call<ShowcaseCharacter[]>('/api/public/characters'),
 };
 

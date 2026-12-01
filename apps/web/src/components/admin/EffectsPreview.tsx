@@ -1,9 +1,9 @@
 'use client';
-import { ATTRIBUTES, EffectsConfig, PlacedCharacter, Rarity, ShowcaseCharacter } from '@anime-rank/shared';
+import { ATTRIBUTES, EffectsConfig, PlacedCharacter, Rarity, ShowcaseCharacter, effectOf } from '@anime-rank/shared';
 import { motion } from 'framer-motion';
 import { useEffect, useMemo, useState } from 'react';
 import { CardBack, CharacterCard } from '../CharacterCard';
-import { BigCountdown, ContainerBurst, isHigh, SlotReel } from '../Effects';
+import { BigCountdown, ContainerBurst, SlotReel } from '../Effects';
 import { SlotSheet } from '../SlotSheet';
 
 const EMPTY_BOARD = Object.fromEntries(ATTRIBUTES.map((a) => [a, null])) as Record<(typeof ATTRIBUTES)[number], PlacedCharacter | null>;
@@ -25,7 +25,8 @@ export function EffectsPreview({ fx, pool, rarity, runId }: { fx: EffectsConfig;
   const countdownEnd = fx.countdownSeconds > 0 ? t0 + fx.countdownSeconds * 1000 : null;
   const rollStart = countdownEnd ?? t0;
   const rollEnd = rollStart + (fx.rouletteEnabled ? fx.rouletteMs : 0);
-  const high = fx.containerEnabled && isHigh(target.rarity, fx.containerMinRarity);
+  const effect = effectOf(fx, target.rarity);
+  const high = effect === 'container';
   const inCountdown = countdownEnd !== null && now < countdownEnd;
   const rolling = fx.rouletteEnabled && now >= rollStart && now < rollEnd;
   const burst = high && now >= rollEnd && now < rollEnd + fx.containerMs;
@@ -35,7 +36,7 @@ export function EffectsPreview({ fx, pool, rarity, runId }: { fx: EffectsConfig;
   else if (rolling) card = <SlotReel key="reel" items={fx.rouletteItems} durationMs={rollEnd - now} />;
   else {
     const c = <CharacterCard c={target} reveal />;
-    card = high ? <ContainerBurst c={target} active={burst} particles={fx.particles}>{c}</ContainerBurst> : c;
+    card = effect !== 'none' ? <ContainerBurst c={target} active={burst} particles={fx.particles}>{c}</ContainerBurst> : c;
   }
 
   return (

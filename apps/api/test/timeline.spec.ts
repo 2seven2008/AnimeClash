@@ -66,8 +66,12 @@ describe('Configuração de efeitos', () => {
     expect(code(() => validateEffects(DEFAULT_EFFECTS, { countdownSeconds: 60 }))).toBe('INVALID_CONFIG');
     expect(code(() => validateEffects(DEFAULT_EFFECTS, { rouletteMs: 1.5 }))).toBe('INVALID_CONFIG');
     expect(code(() => validateEffects(DEFAULT_EFFECTS, { particles: 'sim' }))).toBe('INVALID_CONFIG');
-    expect(code(() => validateEffects(DEFAULT_EFFECTS, { containerMinRarity: 'ultra' }))).toBe('INVALID_CONFIG');
+    expect(code(() => validateEffects(DEFAULT_EFFECTS, { rarityEffects: { ultra: 'glow' } }))).toBe('INVALID_CONFIG');
+    expect(code(() => validateEffects(DEFAULT_EFFECTS, { rarityEffects: { comum: 'explosao' } }))).toBe('INVALID_CONFIG');
     expect(code(() => validateEffects(DEFAULT_EFFECTS, { hack: 1 }))).toBe('INVALID_CONFIG');
-    expect(validateEffects(DEFAULT_EFFECTS, { countdownSeconds: 3, containerMinRarity: 'epico' })).toMatchObject({ countdownSeconds: 3, containerMinRarity: 'epico' });
+    const next = validateEffects(DEFAULT_EFFECTS, { countdownSeconds: 3, rarityEffects: { comum: 'container' }, containerMinRarity: 'epico' });
+    expect(next).toMatchObject({ countdownSeconds: 3 });
+    expect(next.rarityEffects).toEqual({ ...DEFAULT_EFFECTS.rarityEffects, comum: 'container' }); // só muda o que veio; chave antiga ignorada
+    expect(timingFrom(next).highlightRarities).toEqual(['comum', 'lendario', 'mitico', 'secreto']);
   });
 });

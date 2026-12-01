@@ -7,10 +7,11 @@ import { api, ApiError } from "@/lib/api";
 import { errorMessage } from "@/lib/labels";
 import { useGame } from "@/stores/game";
 
-/** Entrada do admin: só o token secreto (ADMIN_TOKEN do servidor). Nada de senha. */
+/** Entrada do admin: usuário e senha (segredos ADMIN_USERNAME / ADMIN_PASSWORD do servidor). */
 function AdminLogin() {
   const setSession = useGame((s) => s.setSession);
-  const [token, setToken] = useState("");
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   async function submit(e: React.FormEvent) {
@@ -18,44 +19,27 @@ function AdminLogin() {
     setBusy(true);
     setError(null);
     try {
-      setSession(await api.adminLogin(token.trim()));
-      setToken("");
+      setSession(await api.adminLogin(username.trim(), password));
+      setPassword("");
     } catch (err) {
-      setError(
-        err instanceof ApiError && err.code === "INVALID_CREDENTIALS"
-          ? "Token de admin incorreto."
-          : errorMessage(err instanceof ApiError ? err.code : "UNKNOWN"),
-      );
+      setError(errorMessage(err instanceof ApiError ? err.code : "UNKNOWN"));
     } finally {
       setBusy(false);
     }
   }
   return (
-    <form
-      onSubmit={submit}
-      className="panel flex flex-col gap-4 p-6"
-      aria-label="Entrar como admin">
+    <form onSubmit={submit} className="panel flex flex-col gap-4 p-6" aria-label="Entrar como admin">
+      <h2 className="text-xl font-black">Entrar como admin</h2>
       <label className="flex flex-col gap-1 text-sm font-bold">
-        Token de admin
-        <input
-          className="field"
-          type="password"
-          autoComplete="current-password"
-          required
-          minLength={32}
-          maxLength={512}
-          value={token}
-          onChange={(e) => setToken(e.target.value)}
-        />
+        Usuário
+        <input className="field" autoComplete="username" required maxLength={64} value={username} onChange={(e) => setUsername(e.target.value)} />
       </label>
-      <p className="min-h-5 text-sm font-bold text-danger" role="alert">
-        {error}
-      </p>
-      <button
-        className="btn-primary"
-        disabled={busy || token.trim().length < 32}>
-        {busy ? "Entrando…" : "Entrar"}
-      </button>
+      <label className="flex flex-col gap-1 text-sm font-bold">
+        Senha
+        <input className="field" type="password" autoComplete="current-password" required maxLength={256} value={password} onChange={(e) => setPassword(e.target.value)} />
+      </label>
+      <p className="min-h-5 text-sm font-bold text-danger" role="alert">{error}</p>
+      <button className="btn-primary" disabled={busy || !username.trim() || !password}>{busy ? "Entrando…" : "Entrar"}</button>
     </form>
   );
 }

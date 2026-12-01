@@ -32,7 +32,7 @@
     "MATCHMAKING_SIZE": "2",
     "MATCHMAKING_ROUND_SECONDS": "30"
   }
-  // Segredos (não versionados): `wrangler secret put ADMIN_TOKEN`. Local: arquivo .dev.vars.
+  // Segredos (não versionados): `wrangler secret put ADMIN_USERNAME` e `ADMIN_PASSWORD`. Local: arquivo .dev.vars.
   // WEB_ORIGIN (origens extras aceitas, só para o site em `next dev` na :3000) também fica no .dev.vars:
   // em produção o site é servido pelo próprio Worker (mesma origem) e não precisa dela.
 }

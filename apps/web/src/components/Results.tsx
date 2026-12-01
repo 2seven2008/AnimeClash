@@ -2,7 +2,7 @@
 import { ATTRIBUTES, EVENTS, RoomView } from '@anime-rank/shared';
 import { motion, useReducedMotion } from 'framer-motion';
 import { useEffect, useState } from 'react';
-import { ATTR_LABEL, RARITY_LABEL } from '@/lib/labels';
+import { ATTR_COLOR, ATTR_LABEL, RARITY_LABEL } from '@/lib/labels';
 import { verifyCommitment } from '@/lib/verify';
 import { useGame } from '@/stores/game';
 import { Avatar } from './Avatar';
@@ -57,7 +57,7 @@ export function Results({ room }: { room: RoomView }) {
             <tbody>
               {ATTRIBUTES.map((a, i) => (
                 <tr key={a} className="border-b-2 border-white/10 align-top">
-                  <th scope="row" className="sticky left-0 bg-panel p-3 font-bold">{ATTR_LABEL[a]}</th>
+                  <th scope="row" className="sticky left-0 bg-panel p-3 font-bold" style={{ color: ATTR_COLOR[a] }}>{ATTR_LABEL[a]}</th>
                   {result.players.map((p) => {
                     const cell = p.slots[a];
                     const won = p.categoriesWon.includes(a);
@@ -99,7 +99,7 @@ export function Results({ room }: { room: RoomView }) {
       )}
 
       {step >= ATTRIBUTES.length + 2 && (
-        <motion.section initial={{ y: 16, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className={`panel p-6 text-center ${iWon ? 'border-marker shadow-[0_0_40px_rgba(255,214,10,.35)]' : ''}`} aria-live="polite">
+        <motion.section initial={{ y: 16, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className={`panel p-6 text-center ${iWon ? 'border-marker shadow-[0_0_40px_rgb(var(--accent-rgb)/.35)]' : ''}`} aria-live="polite">
           <p className="font-display text-3xl sm:text-5xl">
             {result.isDraw ? `Empate entre ${winners.map((w) => w.nickname).join(' e ')}` : iWon ? 'Você venceu!' : `${winners[0].nickname} venceu`}
           </p>

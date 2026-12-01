@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import { Boot } from '@/components/Boot';
+import { ThemeGate } from '@/components/ThemeGate';
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -13,7 +14,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="pt-BR">
       <body>
         <Boot />
-        {children}
+        <ThemeGate>{children}</ThemeGate>
       </body>
     </html>
   );

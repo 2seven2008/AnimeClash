@@ -2,7 +2,7 @@ import { env, SELF } from 'cloudflare:test';
 import { describe, expect, it } from 'vitest';
 import { BASE, tokenFor } from './helpers';
 
-const ADMIN = 'token-de-admin-de-teste-'.padEnd(48, 'x'); // mesmo valor do vitest.config.ts
+const ADMIN = { username: 'dono', password: 'senha-de-teste-123' }; // mesmo valor do vitest.config.ts
 
 function call(path: string, init: { method?: string; token?: string; cookie?: string; body?: unknown; origin?: string } = {}) {
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
@@ -13,7 +13,7 @@ function call(path: string, init: { method?: string; token?: string; cookie?: st
 }
 
 async function adminToken() {
-  const res = await call('/api/auth/admin', { method: 'POST', body: { token: ADMIN } });
+  const res = await call('/api/auth/admin', { method: 'POST', body: ADMIN });
   expect(res.status).toBe(200);
   return /ac_session=([^;]+)/.exec(res.headers.get('Set-Cookie')!)![1];
 }
@@ -84,14 +84,56 @@ describe('site servido pelo Worker (mesma origem)', () => {
   });
 });
 
+describe('login do admin', () => {
+  it('5 senhas erradas bloqueiam o IP, até a senha certa, por 15 minutos', async () => {
+    for (let i = 0; i < 5; i++) expect((await call('/api/auth/admin', { method: 'POST', body: { username: 'dono', password: `errada-${i}` } })).status).toBe(401);
+    const blocked = await call('/api/auth/admin', { method: 'POST', body: ADMIN });
+    expect(blocked.status).toBe(429);
+    expect(await blocked.json()).toEqual({ error: 'TOO_MANY_ATTEMPTS' });
+  });
+});
+
 describe('admin', () => {
   it('token errado não entra; jogador não acessa rotas de admin', async () => {
-    expect((await call('/api/auth/admin', { method: 'POST', body: { token: 'chute' } })).status).toBe(401);
-    expect((await call('/api/auth/admin', { method: 'POST', body: { token: ADMIN + 'x' } })).status).toBe(401);
+    expect((await call('/api/auth/admin', { method: 'POST', body: { username: 'dono', password: 'chute' } })).status).toBe(401);
+    expect((await call('/api/auth/admin', { method: 'POST', body: { username: 'outro', password: ADMIN.password } })).status).toBe(401);
+    expect((await call('/api/auth/admin', { method: 'POST', body: { token: ADMIN.password } })).status).toBe(400); // formato antigo
     const player = await tokenFor('Zoro');
     expect((await call('/api/admin/config', { token: player })).status).toBe(403);
     expect((await call('/api/admin/characters', { token: player })).status).toBe(403);
     expect((await call('/api/admin/config')).status).toBe(401);
+  });
+
+  it('tema: renomeia e recolore com validação; só o que foi enviado muda; a config pública mostra o tema', async () => {
+    const t = await adminToken();
+    const ok = await call('/api/admin/config', { method: 'PATCH', token: t, body: { theme: {
+      accent: '#FF00AA',
+      rarities: { lendario: { label: 'Divino', color: '#00ffcc' } },
+      attributes: { forca: { label: 'Poder', hint: '', color: '#ff0000' } },
+      texts: { tagline: 'Monte seu time.' },
+    } } });
+    expect(ok.status).toBe(200);
+    const pub = await (await call('/api/public/config')).json() as { theme: { accent: string; rarities: Record<string, { label: string; color: string }>; attributes: Record<string, { label: string }>; texts: { tagline: string; taglineHighlight: string } } };
+    expect(pub.theme.accent).toBe('#ff00aa');
+    expect(pub.theme.rarities.lendario).toEqual({ label: 'Divino', color: '#00ffcc' });
+    expect(pub.theme.rarities.comum.label).toBe('Comum'); // o resto continua igual
+    expect(pub.theme.attributes.forca.label).toBe('Poder');
+    expect(pub.theme.texts).toEqual({ tagline: 'Monte seu time.', taglineHighlight: 'Só no fim você descobre quem venceu.' });
+
+    for (const theme of [{ accent: 'red' }, { rarities: { ultra: { label: 'X' } } }, { rarities: { comum: { label: '' } } }, { attributes: { forca: { icon: 'x' } } }, { rarities: { comum: { label: 'x'.repeat(21) } } }]) {
+      const bad = await call('/api/admin/config', { method: 'PATCH', token: t, body: { theme } });
+      expect(bad.status).toBe(400);
+    }
+  });
+
+  it('efeito por raridade muda o tempo da rodada no servidor', async () => {
+    const t = await adminToken();
+    const res = await call('/api/admin/config', { method: 'PATCH', token: t, body: { effects: { rarityEffects: { comum: 'container', lendario: 'glow' } } } });
+    expect(res.status).toBe(200);
+    const fx = (await res.json() as { effects: { rarityEffects: Record<string, string> } }).effects.rarityEffects;
+    expect(fx.comum).toBe('container');
+    expect(fx.lendario).toBe('glow');
+    expect((await call('/api/admin/config', { method: 'PATCH', token: t, body: { effects: { rarityEffects: { comum: 'explosao' } } } })).status).toBe(400);
   });
 
   it('configura efeitos com validação; a config pública reflete a mudança', async () => {

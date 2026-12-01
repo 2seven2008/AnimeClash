@@ -105,6 +105,7 @@ function Panel() {
 }
 
 export default function Home() {
+  const texts = useGame((s) => s.theme.texts);
   return (
     <main className="safe-x mx-auto grid min-h-dvh w-full max-w-6xl content-center items-center gap-6 py-6 lg:grid-cols-2 lg:gap-14 short:grid-cols-2 short:gap-6 short:py-3">
       <section className="flex flex-col items-center gap-3 text-center lg:items-start lg:text-left short:items-start short:text-left">
@@ -116,10 +117,8 @@ export default function Home() {
         </motion.div>
 
         <p className="text-outline max-w-md text-base font-extrabold uppercase leading-snug text-ink/90 sm:text-lg short:text-sm">
-          Personagens aleatórios. Atributos secretos.{" "}
-          <span className="text-marker">
-            Só no fim você descobre quem venceu.
-          </span>
+          {texts.tagline}{" "}
+          <span className="text-marker">{texts.taglineHighlight}</span>
         </p>
         <CardFan />
       </section>

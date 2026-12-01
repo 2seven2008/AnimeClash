@@ -10,13 +10,14 @@ export const ATTR_HINT: Record<Attribute, string> = {
   inteligencia: 'Estratégia, análise e conhecimento',
   habilidade: 'Técnicas, poderes e versatilidade',
 };
+/** Cor do nome de cada atributo (tema do admin; padrão branco). */
+export const ATTR_COLOR: Record<Attribute, string> = { forca: '#ffffff', velocidade: '#ffffff', resistencia: '#ffffff', inteligencia: '#ffffff', habilidade: '#ffffff' };
 export const RARITY_LABEL: Record<Rarity, string> = {
   comum: 'Comum', incomum: 'Incomum', raro: 'Raro', epico: 'Épico', lendario: 'Lendário', mitico: 'Mítico', secreto: 'Secreto',
 };
 
 const ERRORS: Record<string, string> = {
   UNAUTHORIZED: 'Sua sessão expirou. Entre novamente.',
-  INVALID_CREDENTIALS: 'E-mail ou senha incorretos.',
   USER_EXISTS: 'Já existe uma conta com esse e-mail ou apelido.',
   INVALID_PAYLOAD: 'Dados inválidos. Confira os campos e tente de novo.',
   RATE_LIMITED: 'Muitas ações seguidas. Aguarde um instante.',
@@ -35,6 +36,8 @@ const ERRORS: Record<string, string> = {
   OFFLINE: 'Sem conexão com o servidor.',
   ROUND_NOT_OPEN: 'Aguarde a roleta parar.',
   FORBIDDEN: 'Acesso restrito a administradores.',
+  INVALID_CREDENTIALS: 'Usuário ou senha incorretos.',
+  TOO_MANY_ATTEMPTS: 'Muitas tentativas erradas. Espere 15 minutos e tente de novo.',
   INVALID_CONFIG: 'Configuração inválida.',
   CHARACTER_NOT_FOUND: 'Personagem não encontrado.',
 };

@@ -6,8 +6,8 @@ export default defineConfig(async () => ({
     cloudflareTest({
       wrangler: { configPath: './wrangler.jsonc' },
       miniflare: {
-        // Segredo só de teste; em produção vem de `wrangler secret put ADMIN_TOKEN`.
-        bindings: { TEST_MIGRATIONS: await readD1Migrations('./migrations'), ADMIN_TOKEN: 'token-de-admin-de-teste-'.padEnd(48, 'x'), DISCONNECT_GRACE_SECONDS: '1', WEB_ORIGIN: 'http://localhost:3000,http://127.0.0.1:3000' },
+        // Conta de admin só de teste; em produção vem de `wrangler secret put ADMIN_USERNAME` / `ADMIN_PASSWORD`.
+        bindings: { TEST_MIGRATIONS: await readD1Migrations('./migrations'), ADMIN_USERNAME: 'dono', ADMIN_PASSWORD: 'senha-de-teste-123', DISCONNECT_GRACE_SECONDS: '1', WEB_ORIGIN: 'http://localhost:3000,http://127.0.0.1:3000' },
       },
     }),
   ],

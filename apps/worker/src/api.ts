@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { applyConfigPatch, ConfigPatch } from '../../api/src/domain/config';
 import { DomainError } from '../../api/src/domain/errors';
 import {
-  ADMIN_TTL_MS, ADMIN_USER, authenticate, createGuest, endSession, ensureAdminUser, GUEST_TTL_MS, isAdminToken, startSession, User,
+  ADMIN_TTL_MS, ADMIN_USER, authenticate, createGuest, endSession, ensureAdminUser, GUEST_TTL_MS, isAdminLogin, MAX_LOGIN_FAILURES, recentFailures, recordFailure, startSession, User,
 } from './auth';
 import { CreateCharacterSchema, createCharacter, deleteCharacter, getCharacter, listCharacters, setStatus, showcase, StatusSchema, UpdateCharacterSchema, updateCharacter } from './characters';
 import { loadConfig } from './d1';
@@ -14,11 +14,12 @@ export const json = (body: unknown, status = 200, headers: Record<string, string
   new Response(body === null ? null : JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', ...headers } });
 
 const GuestSchema = z.object({ nickname: z.string().min(3).max(20) }).strict();
-const AdminLoginSchema = z.object({ token: z.string().max(512) }).strict();
+const AdminLoginSchema = z.object({ username: z.string().min(1).max(64), password: z.string().min(1).max(256) }).strict();
 const ConfigSchema = z.object({
   rarityWeights: z.record(z.string(), z.number().int().min(0)).optional(),
   rankThresholds: z.array(z.object({ rank: z.string(), min: z.number().int().min(0).max(100) }).strict()).optional(),
   effects: z.record(z.string(), z.unknown()).optional(),
+  theme: z.record(z.string(), z.unknown()).optional(), // validado campo a campo no domínio (validateTheme)
 }).strict();
 
 async function body<T>(req: Request, schema: z.ZodType<T>): Promise<T | null> {
@@ -54,8 +55,13 @@ async function route(req: Request, env: Env, path: string, user: User | null): P
     return json({ user: { id: guest.id, nickname: guest.nick, role: 'player' } }, 201, { 'Set-Cookie': s.cookie });
   }
   if (path === '/api/auth/admin' && m === 'POST') {
+    // Contra quem tenta adivinhar a senha: 5 erros em 15 min bloqueiam o IP até a janela passar.
+    const ip = req.headers.get('CF-Connecting-IP') ?? 'local';
+    if ((await recentFailures(db, ip)) >= MAX_LOGIN_FAILURES) return json({ error: 'TOO_MANY_ATTEMPTS' }, 429);
     const b = await body(req, AdminLoginSchema);
-    if (!b || !(await isAdminToken(b.token, env.ADMIN_TOKEN))) return json({ error: 'INVALID_CREDENTIALS' }, 401);
+    if (!b) return json({ error: 'INVALID_PAYLOAD' }, 400);
+    if (!(await isAdminLogin(b.username, b.password, env))) { await recordFailure(db, ip); return json({ error: 'INVALID_CREDENTIALS' }, 401); }
+    await db.prepare('DELETE FROM login_failures WHERE ip = ?').bind(ip).run();
     await ensureAdminUser(db);
     const s = await startSession(db, ADMIN_USER.id, ADMIN_TTL_MS);
     return json({ user: { id: ADMIN_USER.id, nickname: ADMIN_USER.nick, role: 'admin' } }, 200, { 'Set-Cookie': s.cookie });
@@ -63,7 +69,10 @@ async function route(req: Request, env: Env, path: string, user: User | null): P
   if (path === '/api/auth/logout' && m === 'POST') return json(null, 204, { 'Set-Cookie': await endSession(req, db) });
 
   // ---- públicas ----
-  if (path === '/api/public/config' && m === 'GET') return json({ effects: (await loadConfig(db)).effects }, 200, { 'Cache-Control': 'public, max-age=30' });
+  if (path === '/api/public/config' && m === 'GET') {
+    const { effects, theme } = await loadConfig(db);
+    return json({ effects, theme }, 200, { 'Cache-Control': 'public, max-age=30' });
+  }
   if (path === '/api/public/characters' && m === 'GET') return json(await showcase(db), 200, { 'Cache-Control': 'public, max-age=60' });
 
   // ---- daqui para baixo: precisa de sessão ----

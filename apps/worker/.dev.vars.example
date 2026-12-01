@@ -1,6 +1,6 @@
 # Copie para .dev.vars (não versionado) e troque o valor.
-# Segredo do login de admin (mínimo 32 caracteres). Gere com:
-#   node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
-ADMIN_TOKEN=troque-por-um-segredo-aleatorio-de-pelo-menos-32-caracteres
+# Conta do admin (senha com pelo menos 12 caracteres). Em produção: wrangler secret put ADMIN_USERNAME / ADMIN_PASSWORD
+ADMIN_USERNAME=admin
+ADMIN_PASSWORD=troque-por-uma-senha-forte
 # Só desenvolvimento: origens do site rodando com `next dev` (produção usa a mesma origem do Worker).
 WEB_ORIGIN=http://localhost:3000,http://127.0.0.1:3000

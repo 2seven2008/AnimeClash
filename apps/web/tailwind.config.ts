@@ -23,7 +23,7 @@ export default {
         panel: '#141418',
         panel2: '#1F1F25',
         slot: '#D9D9DE', // caixinha "?" dos atributos
-        marker: '#FFD60A', // amarelo do VS: ação primária
+        marker: 'rgb(var(--accent-rgb) / <alpha-value>)', // cor de destaque (tema do admin; padrão amarelo #ffd60a)
         danger: '#FF4D5E',
         rarity: { comum: '#9AA1B2', incomum: '#2FD17F', raro: '#3D8BFF', epico: '#B266FF', lendario: '#FFB020', mitico: '#FF3D5A' },
       },

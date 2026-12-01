@@ -1,5 +1,5 @@
 'use client';
-import { Attribute, EVENTS, PlacedCharacter, PlayerView, RoomView } from '@anime-rank/shared';
+import { Attribute, EVENTS, PlacedCharacter, PlayerView, RoomView, effectOf } from '@anime-rank/shared';
 import { motion, useReducedMotion } from 'framer-motion';
 import { useEffect, useState } from 'react';
 import { useServerNow } from '@/lib/clock';
@@ -9,7 +9,7 @@ import { useGame } from '@/stores/game';
 import { Avatar } from './Avatar';
 import { CardBack, CharacterCard } from './CharacterCard';
 import { Countdown } from './Countdown';
-import { BigCountdown, ContainerBurst, isHigh, SlotReel } from './Effects';
+import { BigCountdown, ContainerBurst, SlotReel } from './Effects';
 import { Matchup } from './Matchup';
 import { SlotSheet } from './SlotSheet';
 
@@ -75,7 +75,7 @@ export function Match({ room }: { room: RoomView }) {
   const rolling = !!tl && fx.rouletteEnabled && now >= tl.rollStartsAt && now < tl.rollEndsAt;
   const open = !tl || now >= tl.opensAt;
   const burstActive = (c: PlacedCharacter) =>
-    !!tl && fx.containerEnabled && isHigh(c.rarity, fx.containerMinRarity) && now >= tl.rollEndsAt && now < tl.rollEndsAt + fx.containerMs;
+    !!tl && effectOf(fx, c.rarity) === 'container' && now >= tl.rollEndsAt && now < tl.rollEndsAt + fx.containerMs;
   const shake = fx.screenShake && !reduce && !!draw && burstActive(draw) && now < tl!.rollEndsAt + 600;
 
   async function confirm() {
@@ -93,7 +93,8 @@ export function Match({ room }: { room: RoomView }) {
       return <SlotReel key={`reel-${room.round}-${ownerId}`} items={fx.rouletteItems} durationMs={tl.rollEndsAt - now} />;
     }
     const card = <CharacterCard key={`${ownerId}-${room.round}`} c={c} reveal />;
-    if (fx.containerEnabled && isHigh(c.rarity, fx.containerMinRarity)) {
+    // "brilho": só os raios atrás da carta; "container": clarão, partículas e tempo extra.
+    if (effectOf(fx, c.rarity) !== 'none') {
       return <ContainerBurst key={`burst-${ownerId}-${room.round}`} c={c} active={burstActive(c)} particles={fx.particles}>{card}</ContainerBurst>;
     }
     return card;

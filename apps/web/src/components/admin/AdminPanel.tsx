@@ -1,12 +1,12 @@
 'use client';
-import { ATTRIBUTES, AttributeValues, DEFAULT_EFFECTS, EFFECT_LIMITS, EffectsConfig, RANKS, RARITIES, Rarity } from '@anime-rank/shared';
+import { ATTRIBUTES, AttributeValues, DEFAULT_EFFECTS, EFFECT_LIMITS, EffectsConfig, DEFAULT_THEME, RANKS, THEME_LIMITS, ThemeConfig, RARITIES, Rarity, RarityEffect } from '@anime-rank/shared';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AdminCharacter, AdminConfig, adminApi, ApiError, CharacterInput, CharacterStatus } from '@/lib/api';
 import { ATTR_LABEL, errorMessage, RARITY_LABEL } from '@/lib/labels';
 import { useGame } from '@/stores/game';
 import { EffectsPreview } from './EffectsPreview';
 
-type Tab = 'effects' | 'game' | 'characters';
+type Tab = 'effects' | 'theme' | 'game' | 'characters';
 const STATUS_LABEL: Record<CharacterStatus, string> = { draft: 'Rascunho', review: 'Em revisão', approved: 'Aprovado' };
 const STATUS_COLOR: Record<CharacterStatus, string> = { draft: 'bg-white/15 text-ink', review: 'bg-rarity-lendario text-table', approved: 'bg-rarity-incomum text-table' };
 
@@ -33,7 +33,7 @@ function Range({ label, hint, value, min, max, step = 1, unit, onChange }: { lab
     <label className="flex flex-col gap-2 rounded-xl bg-white/5 p-3">
       <span className="flex items-baseline justify-between gap-3"><span className="font-bold">{label}</span><span className="font-black tabular-nums text-marker">{value}{unit}</span></span>
       {hint && <span className="-mt-1 text-xs text-ink/60">{hint}</span>}
-      <input type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} className="accent-[#ffd60a]" />
+      <input type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} className="accent-[var(--accent)]" />
     </label>
   );
 }
@@ -79,16 +79,21 @@ function EffectsTab({ config, onSaved }: { config: AdminConfig; onSaved: (c: Adm
           <Range label="Personagens que passam" hint="Mais itens = gira mais rápido no começo." value={fx.rouletteItems} min={L.rouletteItems[0]} max={L.rouletteItems[1]} unit="" onChange={(v) => set('rouletteItems', v)} />
         </>}
 
-        <h3 className="mt-3 text-sm font-black uppercase tracking-widest text-ink/60">Efeito de container</h3>
-        <Toggle label="Efeito para raridade alta" hint="Raios de luz, clarão e faixa com a raridade." checked={fx.containerEnabled} onChange={(v) => set('containerEnabled', v)} />
+        <h3 className="mt-3 text-sm font-black uppercase tracking-widest text-ink/60">Efeito por raridade</h3>
+        <Toggle label="Efeitos de raridade" hint="Desligado: nenhuma raridade tem efeito." checked={fx.containerEnabled} onChange={(v) => set('containerEnabled', v)} />
         {fx.containerEnabled && <>
-          <label className="flex flex-col gap-2 rounded-xl bg-white/5 p-3">
-            <span className="font-bold">A partir de</span>
-            <select className="field" value={fx.containerMinRarity} onChange={(e) => set('containerMinRarity', e.target.value as Rarity)}>
-              {RARITIES.map((r) => <option key={r} value={r}>{RARITY_LABEL[r]}{r === 'lendario' ? ' (padrão)' : ''}</option>)}
-            </select>
-          </label>
-          <Range label="Duração do efeito" hint="Tempo extra antes de liberar a escolha quando alguém tira raridade alta." value={fx.containerMs} min={L.containerMs[0]} max={L.containerMs[1]} step={100} unit=" ms" onChange={(v) => set('containerMs', v)} />
+          <div className="flex flex-col gap-2 rounded-xl bg-white/5 p-3">
+            <span className="text-xs text-ink/60">Brilho: raios atrás da carta. Container: clarão, partículas, faixa e tempo extra.</span>
+            {RARITIES.map((r) => (
+              <label key={r} className={`rarity-${r} flex items-center justify-between gap-3 text-sm font-bold`}>
+                <span className="flex items-center gap-2"><span className="h-3 w-3 rounded-full" style={{ background: 'var(--rc)' }} />{RARITY_LABEL[r]}</span>
+                <select className="field w-40 py-1.5" value={fx.rarityEffects[r]} onChange={(e) => set('rarityEffects', { ...fx.rarityEffects, [r]: e.target.value as RarityEffect })}>
+                  <option value="none">Nenhum</option><option value="glow">Brilho</option><option value="container">Container</option>
+                </select>
+              </label>
+            ))}
+          </div>
+          <Range label="Duração do container" hint="Tempo extra antes de liberar a escolha quando sai uma raridade com container." value={fx.containerMs} min={L.containerMs[0]} max={L.containerMs[1]} step={100} unit=" ms" onChange={(v) => set('containerMs', v)} />
           <Toggle label="Tremer a tela" checked={fx.screenShake} onChange={(v) => set('screenShake', v)} />
           <Toggle label="Partículas" checked={fx.particles} onChange={(v) => set('particles', v)} />
         </>}
@@ -113,6 +118,78 @@ function EffectsTab({ config, onSaved }: { config: AdminConfig; onSaved: (c: Adm
         {run > 0
           ? <EffectsPreview key={run} fx={fx} pool={showcase} rarity={previewRarity} runId={run} />
           : <div className="flex min-h-[26rem] items-center justify-center rounded-2xl border border-dashed border-white/15 text-center text-sm text-ink/60">Ajuste os efeitos e clique em <b className="mx-1 text-ink">Testar</b> para ver a sequência da 1ª rodada.</div>}
+      </div>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------
+// Aba: Aparência (cores, nomes e textos)
+// ---------------------------------------------------------------------------------------------
+function Color({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
+  return <input type="color" aria-label={label} className="h-9 w-12 shrink-0 cursor-pointer rounded-lg border border-white/20 bg-transparent" value={value} onChange={(e) => onChange(e.target.value)} />;
+}
+
+function ThemeTab({ config, onSaved }: { config: AdminConfig; onSaved: (c: AdminConfig) => void }) {
+  const setTheme = useGame((s) => s.setTheme);
+  const [t, setT] = useState<ThemeConfig>(config.theme);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const dirty = JSON.stringify(t) !== JSON.stringify(config.theme);
+  const upd = (next: ThemeConfig) => { setT(next); setMsg(null); };
+  const L = THEME_LIMITS;
+
+  async function save() {
+    setBusy(true); setMsg(null);
+    try { const next = await adminApi.updateConfig({ theme: t }); onSaved(next); setT(next.theme); setTheme(next.theme); setMsg({ ok: true, text: 'Salvo. Quem abrir o site agora já vê a nova aparência.' }); }
+    catch (e) { setMsg({ ok: false, text: errText(e) }); }
+    finally { setBusy(false); }
+  }
+
+  return (
+    <div className="grid gap-8 lg:grid-cols-2">
+      <section className="flex flex-col gap-2">
+        <h3 className="text-sm font-black uppercase tracking-widest text-ink/60">Cor de destaque</h3>
+        <label className="flex items-center gap-3 rounded-xl bg-white/5 p-3 font-bold">
+          <Color label="Cor de destaque" value={t.accent} onChange={(v) => upd({ ...t, accent: v })} />
+          Botões, VS, marcações <span className="ml-auto h-6 w-16 rounded-md" style={{ background: t.accent }} />
+        </label>
+
+        <h3 className="mt-4 text-sm font-black uppercase tracking-widest text-ink/60">Raridades</h3>
+        {RARITIES.map((r) => (
+          <div key={r} className="flex items-center gap-3 rounded-xl bg-white/5 p-3">
+            <Color label={`Cor de ${t.rarities[r].label}`} value={t.rarities[r].color} onChange={(v) => upd({ ...t, rarities: { ...t.rarities, [r]: { ...t.rarities[r], color: v } } })} />
+            <input className="field py-2" required maxLength={L.label} aria-label={`Nome da raridade ${r}`} value={t.rarities[r].label}
+              onChange={(e) => upd({ ...t, rarities: { ...t.rarities, [r]: { ...t.rarities[r], label: e.target.value } } })} />
+          </div>
+        ))}
+      </section>
+
+      <section className="flex flex-col gap-2">
+        <h3 className="text-sm font-black uppercase tracking-widest text-ink/60">Atributos</h3>
+        {ATTRIBUTES.map((a) => (
+          <div key={a} className="flex flex-col gap-2 rounded-xl bg-white/5 p-3">
+            <div className="flex items-center gap-3">
+              <Color label={`Cor de ${t.attributes[a].label}`} value={t.attributes[a].color} onChange={(v) => upd({ ...t, attributes: { ...t.attributes, [a]: { ...t.attributes[a], color: v } } })} />
+              <input className="field py-2 font-black uppercase" required maxLength={L.label} aria-label={`Nome do atributo ${a}`} value={t.attributes[a].label} style={{ color: t.attributes[a].color }}
+                onChange={(e) => upd({ ...t, attributes: { ...t.attributes, [a]: { ...t.attributes[a], label: e.target.value } } })} />
+            </div>
+            <input className="field py-1.5 text-xs" maxLength={L.hint} aria-label={`Dica do atributo ${a}`} placeholder="Dica (opcional)" value={t.attributes[a].hint}
+              onChange={(e) => upd({ ...t, attributes: { ...t.attributes, [a]: { ...t.attributes[a], hint: e.target.value } } })} />
+          </div>
+        ))}
+
+        <h3 className="mt-4 text-sm font-black uppercase tracking-widest text-ink/60">Textos da tela inicial</h3>
+        <label className="flex flex-col gap-1 text-sm font-bold">Frase<input className="field" required maxLength={L.text} value={t.texts.tagline} onChange={(e) => upd({ ...t, texts: { ...t.texts, tagline: e.target.value } })} /></label>
+        <label className="flex flex-col gap-1 text-sm font-bold">Frase em destaque<input className="field" required maxLength={L.text} value={t.texts.taglineHighlight} onChange={(e) => upd({ ...t, texts: { ...t.texts, taglineHighlight: e.target.value } })} /></label>
+      </section>
+
+      <div className="flex flex-col gap-2 lg:col-span-2">
+        <div className="flex flex-wrap gap-2">
+          <button className="btn-primary" onClick={save} disabled={busy || !dirty}>{busy ? 'Salvando…' : 'Salvar aparência'}</button>
+          <button className="btn-ghost" onClick={() => upd(DEFAULT_THEME)}>Restaurar padrão</button>
+        </div>
+        {msg && <Notice ok={msg.ok}>{msg.text}</Notice>}
       </div>
     </div>
   );
@@ -326,7 +403,7 @@ export function AdminPanel() {
   const [err, setErr] = useState<string | null>(null);
   useEffect(() => { adminApi.getConfig().then(setConfig).catch((e) => setErr(errText(e))); }, []);
 
-  const tabs: { id: Tab; label: string }[] = [{ id: 'effects', label: 'Efeitos' }, { id: 'game', label: 'Jogo' }, { id: 'characters', label: 'Personagens' }];
+  const tabs: { id: Tab; label: string }[] = [{ id: 'effects', label: 'Efeitos' }, { id: 'theme', label: 'Aparência' }, { id: 'game', label: 'Jogo' }, { id: 'characters', label: 'Personagens' }];
   return (
     <section className="panel flex flex-col gap-5 p-4 sm:p-6">
       <div role="tablist" aria-label="Seções do painel" className="flex flex-wrap gap-2">
@@ -340,6 +417,7 @@ export function AdminPanel() {
         {tab === 'characters' ? <CharactersTab />
           : !config ? <p className="text-sm text-ink/60">Carregando configuração…</p>
           : tab === 'effects' ? <EffectsTab config={config} onSaved={setConfig} />
+          : tab === 'theme' ? <ThemeTab config={config} onSaved={setConfig} />
           : <GameTab config={config} onSaved={setConfig} />}
       </div>
     </section>

@@ -1,6 +1,7 @@
-import { Ack, EVENTS, RoomView, ShowcaseCharacter } from '@anime-rank/shared';
+import { Ack, DEFAULT_THEME, EVENTS, RoomView, ShowcaseCharacter, ThemeConfig } from '@anime-rank/shared';
 import { create } from 'zustand';
 import { api, ApiError, Session, wsBase } from '@/lib/api';
+import { applyTheme } from '@/lib/theme';
 
 /** 'connected' = pronto para jogar; 'disconnected' = a conexão da sala caiu e estamos tentando voltar. */
 type Status = 'idle' | 'connecting' | 'connected' | 'disconnected';
@@ -24,6 +25,11 @@ interface GameState {
   /** Personagens públicos usados como "figurantes" na roleta (sem atributos). */
   showcase: ShowcaseCharacter[];
   loadShowcase: () => void;
+  /** Tema do admin (nomes, cores, textos). themeReady: já tentou carregar (com sucesso ou não). */
+  theme: ThemeConfig;
+  themeReady: boolean;
+  loadTheme: () => Promise<void>;
+  setTheme: (t: ThemeConfig) => void;
 }
 
 const ACK_TIMEOUT_MS = 8000;
@@ -176,6 +182,16 @@ export const useGame = create<GameState>((set, get) => {
 
     setQueued: (queued) => set({ queued }),
     dismissNotice: () => set({ notice: null }),
+
+    theme: DEFAULT_THEME,
+    themeReady: false,
+    loadTheme: async () => {
+      // Sem resposta em 1,5 s segue com o tema padrão: o jogo não fica preso esperando.
+      const t = await Promise.race([api.publicConfig().then((c) => c.theme).catch(() => null), new Promise<null>((r) => setTimeout(() => r(null), 1500))]);
+      if (t) get().setTheme(t);
+      set({ themeReady: true });
+    },
+    setTheme: (theme) => { applyTheme(theme); set({ theme }); },
 
     showcase: [],
     loadShowcase: () => {

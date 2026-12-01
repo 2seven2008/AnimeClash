@@ -61,6 +61,10 @@ export interface MatchResultView {
 }
 
 // ---------- Efeitos visuais (configuráveis pelo admin) ----------
+/** O que acontece quando a roleta para numa raridade: nada, brilho atrás da carta, ou o container completo. */
+export const RARITY_EFFECTS = ['none', 'glow', 'container'] as const;
+export type RarityEffect = (typeof RARITY_EFFECTS)[number];
+
 export interface EffectsConfig {
   /** Contagem regressiva antes da 1ª rodada (0 = desligada). */
   countdownSeconds: number;
@@ -71,9 +75,10 @@ export interface EffectsConfig {
   rouletteMs: number;
   /** Quantos personagens passam na roleta antes de parar (só visual). */
   rouletteItems: number;
-  /** Efeito de "container" para raridades altas. */
+  /** Liga/desliga todos os efeitos de raridade. */
   containerEnabled: boolean;
-  containerMinRarity: Rarity;
+  /** Efeito de cada raridade. Só "container" acrescenta tempo (containerMs) antes de liberar a escolha. */
+  rarityEffects: Record<Rarity, RarityEffect>;
   containerMs: number;
   /** Tremor de tela e partículas no efeito de container. */
   screenShake: boolean;
@@ -87,7 +92,7 @@ export const DEFAULT_EFFECTS: EffectsConfig = {
   rouletteMs: 3000,
   rouletteItems: 28,
   containerEnabled: true,
-  containerMinRarity: 'lendario',
+  rarityEffects: { comum: 'none', incomum: 'none', raro: 'none', epico: 'glow', lendario: 'container', mitico: 'container', secreto: 'container' },
   containerMs: 2200,
   screenShake: true,
   particles: true,
@@ -102,6 +107,9 @@ export const EFFECT_LIMITS = {
 } as const;
 
 export const rarityRank = (r: Rarity) => RARITIES.indexOf(r);
+
+/** Efeito que vale para a raridade (respeita a chave geral). Usado pelo servidor (tempo) e pelo site (desenho). */
+export const effectOf = (fx: EffectsConfig, r: Rarity): RarityEffect => (fx.containerEnabled ? fx.rarityEffects?.[r] ?? 'none' : 'none');
 
 /** Dados públicos de um personagem para a vitrine da roleta (sem id e sem atributos). */
 export type ShowcaseCharacter = PlacedCharacter;
@@ -157,3 +165,38 @@ export const EVENTS = {
 
 export type Ack<T = object> = ({ ok: true } & T) | { ok: false; error: string };
 export * from './protocol';
+
+// ---------- Tema (nomes, cores e textos configuráveis pelo admin) ----------
+/** Só a aparência: os ids de raridades e atributos são fixos (fazem parte do banco e da pontuação). */
+export interface ThemeConfig {
+  /** Cor de destaque do jogo (botões principais, VS, seleção). */
+  accent: string;
+  rarities: Record<Rarity, { label: string; color: string }>;
+  attributes: Record<Attribute, { label: string; hint: string; color: string }>;
+  texts: { tagline: string; taglineHighlight: string };
+}
+
+export const DEFAULT_THEME: ThemeConfig = {
+  accent: '#ffd60a',
+  rarities: {
+    comum: { label: 'Comum', color: '#9aa1b2' },
+    incomum: { label: 'Incomum', color: '#2fd17f' },
+    raro: { label: 'Raro', color: '#3d8bff' },
+    epico: { label: 'Épico', color: '#b266ff' },
+    lendario: { label: 'Lendário', color: '#ffb020' },
+    mitico: { label: 'Mítico', color: '#ff3d5a' },
+    secreto: { label: 'Secreto', color: '#ffffff' },
+  },
+  attributes: {
+    forca: { label: 'Força', hint: 'Poder físico e capacidade destrutiva', color: '#ffffff' },
+    velocidade: { label: 'Velocidade', hint: 'Movimento, combate e reação', color: '#ffffff' },
+    resistencia: { label: 'Resistência', hint: 'Aguentar dano, regenerar, sobreviver', color: '#ffffff' },
+    inteligencia: { label: 'Inteligência', hint: 'Estratégia, análise e conhecimento', color: '#ffffff' },
+    habilidade: { label: 'Habilidade', hint: 'Técnicas, poderes e versatilidade', color: '#ffffff' },
+  },
+  texts: { tagline: 'Personagens aleatórios. Atributos secretos.', taglineHighlight: 'Só no fim você descobre quem venceu.' },
+};
+
+/** Limites de tamanho do tema (servidor valida; o painel usa os mesmos). */
+export const THEME_LIMITS = { label: 20, hint: 80, text: 120 } as const;
+export const HEX_COLOR = /^#[0-9a-fA-F]{6}$/;

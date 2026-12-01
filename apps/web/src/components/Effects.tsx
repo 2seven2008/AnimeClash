@@ -1,5 +1,5 @@
 'use client';
-import { PlacedCharacter, RARITIES, Rarity } from '@anime-rank/shared';
+import { PlacedCharacter } from '@anime-rank/shared';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { useMemo, useState } from 'react';
 import { RARITY_LABEL } from '@/lib/labels';
@@ -66,10 +66,10 @@ export function SlotReel({ items, durationMs }: { items: number; durationMs: num
           )}
           {/* vidro da máquina: sombra em cima e embaixo + linha central */}
           <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/70 via-transparent to-black/70" />
-          <div className="pointer-events-none absolute inset-x-0 top-1/2 h-0.5 -translate-y-1/2 bg-marker/70 shadow-[0_0_12px_#ffd60a]" />
+          <div className="pointer-events-none absolute inset-x-0 top-1/2 h-0.5 -translate-y-1/2 bg-marker/70 shadow-[0_0_12px_var(--accent)]" />
           {/* quadrado "?" girando no centro durante todo o giro */}
           <motion.span aria-hidden
-            className="absolute left-1/2 top-1/2 -ml-8 -mt-8 flex h-16 w-16 items-center justify-center rounded-xl border-2 border-marker bg-black/85 text-4xl font-black text-marker shadow-[0_0_24px_rgba(255,214,10,.5)] sm:-ml-10 sm:-mt-10 sm:h-20 sm:w-20 sm:text-5xl"
+            className="absolute left-1/2 top-1/2 -ml-8 -mt-8 flex h-16 w-16 items-center justify-center rounded-xl border-2 border-marker bg-black/85 text-4xl font-black text-marker shadow-[0_0_24px_rgb(var(--accent-rgb)/.5)] sm:-ml-10 sm:-mt-10 sm:h-20 sm:w-20 sm:text-5xl"
             animate={reduce ? undefined : { rotate: 360 }} transition={{ duration: 1.1, repeat: Infinity, ease: 'linear' }}>
             ?
           </motion.span>
@@ -84,7 +84,6 @@ export function SlotReel({ items, durationMs }: { items: number; durationMs: num
 // ---------------------------------------------------------------------------------------------
 // Efeito "container": raios de luz girando, clarão, partículas e faixa com a raridade.
 // ---------------------------------------------------------------------------------------------
-export const isHigh = (r: Rarity, min: Rarity) => RARITIES.indexOf(r) >= RARITIES.indexOf(min);
 
 export function ContainerBurst({ c, active, particles, children }: { c: PlacedCharacter; active: boolean; particles: boolean; children: React.ReactNode }) {
   const reduce = useReducedMotion();

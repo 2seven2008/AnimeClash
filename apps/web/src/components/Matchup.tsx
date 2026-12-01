@@ -29,7 +29,7 @@ export function Matchup({ players, meId, msLeft }: { players: PlayerView[]; meId
               </motion.li>
             )}
             <motion.li
-              className={`flex aspect-square w-28 flex-col items-center justify-center gap-2 rounded-2xl border-2 bg-black/70 p-2 sm:w-44 short:w-24 ${p.id === meId ? 'border-marker shadow-[0_0_30px_rgba(255,214,10,.35)]' : 'border-white/20'}`}
+              className={`flex aspect-square w-28 flex-col items-center justify-center gap-2 rounded-2xl border-2 bg-black/70 p-2 sm:w-44 short:w-24 ${p.id === meId ? 'border-marker shadow-[0_0_30px_rgb(var(--accent-rgb)/.35)]' : 'border-white/20'}`}
               initial={reduce ? false : { opacity: 0, x: i % 2 ? 80 : -80, scale: 0.7 }} animate={{ opacity: 1, x: 0, scale: 1 }}
               transition={{ type: 'spring', stiffness: 220, damping: 16, delay: i * 0.12 }}>
               <Avatar name={p.nickname} size={56} muted={!p.connected} />
