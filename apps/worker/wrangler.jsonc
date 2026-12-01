@@ -24,8 +24,8 @@
   // Plano grátis: só Durable Objects com SQLite.
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["RoomDO", "MatchmakerDO"] }],
   "d1_databases": [
-    // database_id real é preenchido depois de `wrangler d1 create anime-clash` (só no deploy).
-    { "binding": "DB", "database_name": "anime-clash", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "migrations" }
+    // Banco de produção criado com `wrangler d1 create anime-clash` (o ID não é segredo).
+    { "binding": "DB", "database_name": "anime-clash", "database_id": "7790b155-5a27-4d54-8086-5f6215435f3c", "migrations_dir": "migrations" }
   ],
   "vars": {
     "DISCONNECT_GRACE_SECONDS": "30",
