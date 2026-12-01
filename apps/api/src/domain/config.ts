@@ -1,4 +1,4 @@
-import { ATTRIBUTES, DEFAULT_EFFECTS, DEFAULT_THEME, EFFECT_LIMITS, effectOf, EffectsConfig, HEX_COLOR, RANKS, RARITIES, RARITY_EFFECTS, RankLetter, Rarity, RarityEffect, THEME_LIMITS, ThemeConfig } from '@anime-rank/shared';
+import { ATTRIBUTES, DEFAULT_EFFECTS, DEFAULT_THEME, EFFECT_LIMITS, effectOf, EffectsConfig, HEX_COLOR, RANKS, RARITIES, RARITY_EFFECTS, RankLetter, Rarity, RarityEffect, THEME_LIMITS, ThemeConfig, RARITY_FRAMES, RarityFrame } from '@anime-rank/shared';
 import { DEFAULT_RANK_THRESHOLDS, DEFAULT_RARITY_WEIGHTS, RankThreshold } from './defaults';
 import { assertValidWeights, RarityWeights } from './draw/weighted-draw';
 import { DomainError } from './errors';
@@ -75,11 +75,17 @@ export function validateTheme(base: ThemeConfig, patch: unknown): ThemeConfig {
       for (const [id, fields] of Object.entries(v as Record<string, unknown>)) {
         if (!ids.includes(id)) bad(`Item desconhecido em ${k}: ${id}`);
         if (!isObj(fields)) bad(`${id} deve ser um objeto`);
-        const item = (next[k] as Record<string, Record<string, string>>)[id];
+        const item = (next[k] as Record<string, Record<string, unknown>>)[id];
         for (const [field, value] of Object.entries(fields as Record<string, unknown>)) {
           if (field === 'label') item.label = text(value, THEME_LIMITS.label, `Nome de ${id}`);
           else if (field === 'color') item.color = color(value, `Cor de ${id}`);
           else if (field === 'hint' && k === 'attributes') item.hint = text(value, THEME_LIMITS.hint, `Descrição de ${id}`, true);
+          else if (field === 'frame' && k === 'rarities') item.frame = RARITY_FRAMES.includes(value as RarityFrame) ? value : bad(`Moldura inválida em ${id}`);
+          else if (field === 'gradient' && k === 'rarities') {
+            const [min, max] = THEME_LIMITS.gradientColors;
+            if (!Array.isArray(value) || value.length < min || value.length > max) bad(`Gradiente de ${id}: use de ${min} a ${max} cores`);
+            item.gradient = (value as unknown[]).map((c) => color(c, `Gradiente de ${id}`));
+          }
           else bad(`Campo desconhecido em ${id}: ${field}`);
         }
       }

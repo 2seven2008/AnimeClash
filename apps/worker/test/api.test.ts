@@ -108,19 +108,20 @@ describe('admin', () => {
     const t = await adminToken();
     const ok = await call('/api/admin/config', { method: 'PATCH', token: t, body: { theme: {
       accent: '#FF00AA',
-      rarities: { lendario: { label: 'Divino', color: '#00ffcc' } },
+      rarities: { lendario: { label: 'Divino', color: '#00ffcc' }, secreto: { frame: 'gradient', gradient: ['#FF0000', '#0000ff'] } },
       attributes: { forca: { label: 'Poder', hint: '', color: '#ff0000' } },
       texts: { tagline: 'Monte seu time.' },
     } } });
     expect(ok.status).toBe(200);
-    const pub = await (await call('/api/public/config')).json() as { theme: { accent: string; rarities: Record<string, { label: string; color: string }>; attributes: Record<string, { label: string }>; texts: { tagline: string; taglineHighlight: string } } };
+    const pub = await (await call('/api/public/config')).json() as { theme: { accent: string; rarities: Record<string, { label: string; color: string; frame?: string; gradient?: string[] }>; attributes: Record<string, { label: string }>; texts: { tagline: string; taglineHighlight: string } } };
     expect(pub.theme.accent).toBe('#ff00aa');
-    expect(pub.theme.rarities.lendario).toEqual({ label: 'Divino', color: '#00ffcc' });
+    expect(pub.theme.rarities.lendario).toMatchObject({ label: 'Divino', color: '#00ffcc', frame: 'glow' });
+    expect(pub.theme.rarities.secreto).toMatchObject({ frame: 'gradient', gradient: ['#ff0000', '#0000ff'] });
     expect(pub.theme.rarities.comum.label).toBe('Comum'); // o resto continua igual
     expect(pub.theme.attributes.forca.label).toBe('Poder');
     expect(pub.theme.texts).toEqual({ tagline: 'Monte seu time.', taglineHighlight: 'Só no fim você descobre quem venceu.' });
 
-    for (const theme of [{ accent: 'red' }, { rarities: { ultra: { label: 'X' } } }, { rarities: { comum: { label: '' } } }, { attributes: { forca: { icon: 'x' } } }, { rarities: { comum: { label: 'x'.repeat(21) } } }]) {
+    for (const theme of [{ accent: 'red' }, { rarities: { ultra: { label: 'X' } } }, { rarities: { comum: { label: '' } } }, { attributes: { forca: { icon: 'x' } } }, { rarities: { comum: { label: 'x'.repeat(21) } } }, { rarities: { comum: { frame: 'neon' } } }, { rarities: { comum: { gradient: ['#ffffff'] } } }, { rarities: { comum: { gradient: ['#fff', '#000'] } } }]) {
       const bad = await call('/api/admin/config', { method: 'PATCH', token: t, body: { theme } });
       expect(bad.status).toBe(400);
     }

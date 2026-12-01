@@ -78,15 +78,7 @@ body::after {
 .rarity-epico { --rc: #b266ff; } .rarity-lendario { --rc: #ffb020; } .rarity-mitico { --rc: #ff3d5a; } .rarity-secreto { --rc: #ffffff; }
 
 .card-frame { background: #000; border-radius: 14px; padding: 8px; position: relative; box-shadow: 0 0 0 1px rgba(255,255,255,.08), 0 14px 40px rgba(0,0,0,.7); }
-.rarity-epico .card-frame, .rarity-lendario .card-frame { box-shadow: 0 0 0 2px var(--rc), 0 0 28px 2px color-mix(in srgb, var(--rc) 60%, transparent); }
-.rarity-mitico .card-frame {
-  background: conic-gradient(from var(--a, 0deg), #ff3d5a, #ff9a3d, #ff3d5a, #7a1030, #ff3d5a);
-  box-shadow: 0 0 40px 4px #ff3d5a88; animation: spin 5s linear infinite;
-}
-.rarity-secreto .card-frame {
-  background: conic-gradient(from var(--a, 0deg), #ff6ec7, #ffe66d, #5cf2c4, #6ec6ff, #b18cff, #ff6ec7);
-  box-shadow: 0 0 46px 6px #b18cff77; animation: spin 4s linear infinite;
-}
+/* A moldura de cada raridade (brilho ou gradiente) vem do tema: lib/theme.ts. */
 @property --a { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
 @keyframes spin { to { --a: 360deg; } }
 
@@ -99,6 +91,6 @@ body::after {
 .text-outline { text-shadow: 0 2px 0 #000, 0 0 6px rgba(0,0,0,.9), 1px 1px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000; }
 
 @media (prefers-reduced-motion: reduce) {
-  .rarity-mitico .card-frame, .rarity-secreto .card-frame, .card-sheen { animation: none; }
+  .card-sheen { animation: none; }
   * { scroll-behavior: auto !important; }
 }

@@ -1,8 +1,9 @@
 'use client';
-import { ATTRIBUTES, AttributeValues, DEFAULT_EFFECTS, EFFECT_LIMITS, EffectsConfig, DEFAULT_THEME, RANKS, THEME_LIMITS, ThemeConfig, RARITIES, Rarity, RarityEffect } from '@anime-rank/shared';
+import { ATTRIBUTES, AttributeValues, DEFAULT_EFFECTS, EFFECT_LIMITS, EffectsConfig, DEFAULT_THEME, RANKS, RarityFrame, THEME_LIMITS, ThemeConfig, RARITIES, Rarity, RarityEffect } from '@anime-rank/shared';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AdminCharacter, AdminConfig, adminApi, ApiError, CharacterInput, CharacterStatus } from '@/lib/api';
 import { ATTR_LABEL, errorMessage, RARITY_LABEL } from '@/lib/labels';
+import { frameStyle } from '@/lib/theme';
 import { useGame } from '@/stores/game';
 import { EffectsPreview } from './EffectsPreview';
 
@@ -156,13 +157,37 @@ function ThemeTab({ config, onSaved }: { config: AdminConfig; onSaved: (c: Admin
         </label>
 
         <h3 className="mt-4 text-sm font-black uppercase tracking-widest text-ink/60">Raridades</h3>
-        {RARITIES.map((r) => (
-          <div key={r} className="flex items-center gap-3 rounded-xl bg-white/5 p-3">
-            <Color label={`Cor de ${t.rarities[r].label}`} value={t.rarities[r].color} onChange={(v) => upd({ ...t, rarities: { ...t.rarities, [r]: { ...t.rarities[r], color: v } } })} />
-            <input className="field py-2" required maxLength={L.label} aria-label={`Nome da raridade ${r}`} value={t.rarities[r].label}
-              onChange={(e) => upd({ ...t, rarities: { ...t.rarities, [r]: { ...t.rarities[r], label: e.target.value } } })} />
-          </div>
-        ))}
+        <p className="-mt-1 text-xs text-ink/60">Moldura: Brilho usa a cor da raridade; Gradiente gira entre as cores que você escolher.</p>
+        {RARITIES.map((r) => {
+          const rt = t.rarities[r];
+          const setR = (patch: Partial<typeof rt>) => upd({ ...t, rarities: { ...t.rarities, [r]: { ...rt, ...patch } } });
+          const [gMin, gMax] = L.gradientColors;
+          return (
+            <div key={r} className="flex items-start gap-3 rounded-xl bg-white/5 p-3">
+              <div className="flex flex-1 flex-col gap-2">
+                <div className="flex items-center gap-3">
+                  <Color label={`Cor de ${rt.label}`} value={rt.color} onChange={(v) => setR({ color: v })} />
+                  <input className="field py-2" required maxLength={L.label} aria-label={`Nome da raridade ${r}`} value={rt.label} onChange={(e) => setR({ label: e.target.value })} />
+                  <select className="field w-36 py-2" aria-label={`Moldura de ${rt.label}`} value={rt.frame} onChange={(e) => setR({ frame: e.target.value as RarityFrame })}>
+                    <option value="none">Sem moldura</option><option value="glow">Brilho</option><option value="gradient">Gradiente</option>
+                  </select>
+                </div>
+                {rt.frame === 'gradient' && (
+                  <div className="flex flex-wrap items-center gap-2">
+                    {rt.gradient.map((c, i) => (
+                      <Color key={i} label={`Cor ${i + 1} do gradiente de ${rt.label}`} value={c} onChange={(v) => setR({ gradient: rt.gradient.map((x, j) => (j === i ? v : x)) })} />
+                    ))}
+                    <button type="button" className="btn-ghost px-2 py-1 text-xs" disabled={rt.gradient.length >= gMax} onClick={() => setR({ gradient: [...rt.gradient, rt.gradient[rt.gradient.length - 1]] })}>+ cor</button>
+                    <button type="button" className="btn-ghost px-2 py-1 text-xs" disabled={rt.gradient.length <= gMin} onClick={() => setR({ gradient: rt.gradient.slice(0, -1) })}>− cor</button>
+                  </div>
+                )}
+              </div>
+              <span aria-hidden className="card-frame h-16 w-16 shrink-0 !p-1.5" style={frameStyle(rt)}>
+                <span className="block h-full w-full rounded-md" style={{ background: `radial-gradient(circle at 50% 35%, ${rt.color}73 0%, #0d0d10 75%)` }} />
+              </span>
+            </div>
+          );
+        })}
       </section>
 
       <section className="flex flex-col gap-2">

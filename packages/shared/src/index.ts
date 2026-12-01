@@ -168,10 +168,14 @@ export * from './protocol';
 
 // ---------- Tema (nomes, cores e textos configuráveis pelo admin) ----------
 /** Só a aparência: os ids de raridades e atributos são fixos (fazem parte do banco e da pontuação). */
+/** Moldura da carta: nenhuma, brilho na cor da raridade, ou gradiente giratório com as cores escolhidas. */
+export const RARITY_FRAMES = ['none', 'glow', 'gradient'] as const;
+export type RarityFrame = (typeof RARITY_FRAMES)[number];
+
 export interface ThemeConfig {
   /** Cor de destaque do jogo (botões principais, VS, seleção). */
   accent: string;
-  rarities: Record<Rarity, { label: string; color: string }>;
+  rarities: Record<Rarity, { label: string; color: string; frame: RarityFrame; gradient: string[] }>;
   attributes: Record<Attribute, { label: string; hint: string; color: string }>;
   texts: { tagline: string; taglineHighlight: string };
 }
@@ -179,13 +183,13 @@ export interface ThemeConfig {
 export const DEFAULT_THEME: ThemeConfig = {
   accent: '#ffd60a',
   rarities: {
-    comum: { label: 'Comum', color: '#9aa1b2' },
-    incomum: { label: 'Incomum', color: '#2fd17f' },
-    raro: { label: 'Raro', color: '#3d8bff' },
-    epico: { label: 'Épico', color: '#b266ff' },
-    lendario: { label: 'Lendário', color: '#ffb020' },
-    mitico: { label: 'Mítico', color: '#ff3d5a' },
-    secreto: { label: 'Secreto', color: '#ffffff' },
+    comum: { label: 'Comum', color: '#9aa1b2', frame: 'none', gradient: ['#9aa1b2', '#4a4f5c'] },
+    incomum: { label: 'Incomum', color: '#2fd17f', frame: 'none', gradient: ['#2fd17f', '#0e6b3c'] },
+    raro: { label: 'Raro', color: '#3d8bff', frame: 'none', gradient: ['#3d8bff', '#103a80'] },
+    epico: { label: 'Épico', color: '#b266ff', frame: 'glow', gradient: ['#b266ff', '#5a1a99'] },
+    lendario: { label: 'Lendário', color: '#ffb020', frame: 'glow', gradient: ['#ffb020', '#8a5200'] },
+    mitico: { label: 'Mítico', color: '#ff3d5a', frame: 'gradient', gradient: ['#ff3d5a', '#ff9a3d', '#ff3d5a', '#7a1030'] },
+    secreto: { label: 'Secreto', color: '#ffffff', frame: 'gradient', gradient: ['#ff6ec7', '#ffe66d', '#5cf2c4', '#6ec6ff', '#b18cff'] },
   },
   attributes: {
     forca: { label: 'Força', hint: 'Poder físico e capacidade destrutiva', color: '#ffffff' },
@@ -198,5 +202,5 @@ export const DEFAULT_THEME: ThemeConfig = {
 };
 
 /** Limites de tamanho do tema (servidor valida; o painel usa os mesmos). */
-export const THEME_LIMITS = { label: 20, hint: 80, text: 120 } as const;
+export const THEME_LIMITS = { label: 20, hint: 80, text: 120, gradientColors: [2, 6] } as const;
 export const HEX_COLOR = /^#[0-9a-fA-F]{6}$/;

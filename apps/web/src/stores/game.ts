@@ -188,7 +188,7 @@ export const useGame = create<GameState>((set, get) => {
     loadTheme: async () => {
       // Sem resposta em 1,5 s segue com o tema padrão: o jogo não fica preso esperando.
       const t = await Promise.race([api.publicConfig().then((c) => c.theme).catch(() => null), new Promise<null>((r) => setTimeout(() => r(null), 1500))]);
-      if (t) get().setTheme(t);
+      get().setTheme(t ?? get().theme); // sempre aplica: as molduras vêm do tema
       set({ themeReady: true });
     },
     setTheme: (theme) => { applyTheme(theme); set({ theme }); },
