@@ -18,6 +18,10 @@ packages/shared   tipos e eventos públicos (nada secreto passa por aqui)
 | Casos de uso | `api/src/modules/game`                                                                  | `GameService` (lock → regra → revela → salva → notifica), matchmaking, gateway WS              |
 | Persistência | Mongo (personagens, usuários, config, auditoria) · Redis (salas, presença, fila, locks) | `GameStore` tem implementação em memória (dev/teste) e Redis                                   |
 
+## Migração para Cloudflare (em andamento)
+
+Novo backend em `apps/worker` (Workers + Durable Objects + D1), ao lado do NestJS. Estado, arquitetura, protocolo e como rodar: **[docs/MIGRACAO-CLOUDFLARE.md](docs/MIGRACAO-CLOUDFLARE.md)**.
+
 ## Colocar online
 
 Passo a passo gratuito (Render + MongoDB Atlas): **[docs/DEPLOY.md](docs/DEPLOY.md)**. Também explica como rodar localmente sem Docker.

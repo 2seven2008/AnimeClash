@@ -1,6 +1,7 @@
 'use client';
 import { PlacedCharacter } from '@anime-rank/shared';
 import { motion, useReducedMotion } from 'framer-motion';
+import { useState } from 'react';
 import { RARITY_LABEL } from '@/lib/labels';
 
 /** Carta do personagem. Só exibe dados públicos (nunca atributos). */
@@ -8,6 +9,8 @@ export function CharacterCard({ c, reveal = false, small = false }: { c: PlacedC
   const reduce = useReducedMotion();
   const animate = reveal && !reduce;
   const strong = ['epico', 'lendario', 'mitico', 'secreto'].includes(c.rarity);
+  // Imagem por cima da inicial: aparece suave quando carrega; se falhar (CDN fora, link quebrado) fica a inicial.
+  const [img, setImg] = useState<'loading' | 'ok' | 'failed'>('loading');
   return (
     <motion.div
       className={`rarity-${c.rarity} ${small ? 'w-28' : 'w-36 sm:w-44 xl:w-60 short:w-28'} select-none`}
@@ -18,14 +21,16 @@ export function CharacterCard({ c, reveal = false, small = false }: { c: PlacedC
     >
       <div className="card-frame">
         <div className="card-face relative aspect-square">
-          {c.imageUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={c.imageUrl} alt={`Ilustração de ${c.name}`} className="absolute inset-0 h-full w-full object-cover" loading="lazy" />
-          ) : (
+          {img !== 'ok' && (
             <span aria-hidden className={`absolute inset-0 flex items-center justify-center font-logo ${small ? 'text-5xl' : 'text-7xl sm:text-9xl'}`}
               style={{ color: 'var(--rc)', opacity: 0.9, textShadow: '0 6px 30px rgba(0,0,0,.6)' }}>
               {c.name.slice(0, 1)}
             </span>
+          )}
+          {c.imageUrl && img !== 'failed' && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={c.imageUrl} alt={`Ilustração de ${c.name}`} referrerPolicy="no-referrer" onLoad={() => setImg('ok')} onError={() => setImg('failed')}
+              className={`absolute inset-0 h-full w-full object-cover object-top transition-opacity duration-500 ${img === 'ok' ? 'opacity-100' : 'opacity-0'}`} />
           )}
           <div className="absolute inset-x-0 top-0 bg-gradient-to-b from-black/70 to-transparent px-2 pb-6 pt-2 text-center">
             <p className={`text-outline font-black leading-tight ${small ? 'text-[11px]' : 'text-sm sm:text-lg'}`}>{c.name}</p>

@@ -1,5 +1,9 @@
 # Colocar o jogo online (grátis): Render + MongoDB Atlas
 
+> **Desatualizado.** O site agora é exportado estático e conversa só com o Worker do Cloudflare.
+> Para publicar, siga [MIGRACAO-CLOUDFLARE.md › Publicar no Cloudflare](MIGRACAO-CLOUDFLARE.md#publicar-no-cloudflare).
+> Este guia só vale para o backend antigo (NestJS), usado como caminho de volta a partir do commit `d2243e2`.
+
 Resultado: um site `https://anime-clash-web.onrender.com` onde você cria uma sala e manda o link para os amigos.
 
 | Peça | Onde | Plano |

@@ -1,0 +1,27 @@
+{
+  "name": "@anime-rank/worker",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node -e \"require('fs').mkdirSync('../web/out',{recursive:true})\" && wrangler dev",
+    "build": "npm run build:shared --prefix ../.. && npm run build -w @anime-rank/web --prefix ../..",
+    "deploy": "npm run build && wrangler deploy",
+    "db:migrate:local": "wrangler d1 migrations apply anime-clash --local",
+    "db:migrate:remote": "wrangler d1 migrations apply anime-clash --remote",
+    "typecheck": "tsc --noEmit",
+    "test": "node -e \"require('fs').mkdirSync('../web/out',{recursive:true})\" && vitest run",
+    "images:fetch": "node scripts/fetch-images.mjs"
+  },
+  "dependencies": {
+    "@anime-rank/shared": "*",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "wrangler": "^4.169.1",
+    "@cloudflare/workers-types": "^5.20261129.1",
+    "typescript": "^5.6.0",
+    "vitest": "^5.1.2",
+    "@cloudflare/vitest-plugin": "^1.10.1"
+  }
+}

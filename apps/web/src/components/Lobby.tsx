@@ -3,6 +3,7 @@ import { EVENTS, RoomView } from '@anime-rank/shared';
 import { motion, useReducedMotion } from 'framer-motion';
 import { useState } from 'react';
 import { errorMessage } from '@/lib/labels';
+import { roomPath } from '@/lib/routes';
 import { useGame } from '@/stores/game';
 import { Avatar } from './Avatar';
 import { Logo } from './Logo';
@@ -23,7 +24,7 @@ export function Lobby({ room }: { room: RoomView }) {
     const ack = await request(event, payload);
     if (!ack.ok) setError(errorMessage(ack.error));
   };
-  const link = typeof window === 'undefined' ? '' : `${window.location.origin}/room/${room.code}`;
+  const link = typeof window === 'undefined' ? '' : `${window.location.origin}${roomPath(room.code)}`;
   const canShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
   async function invite() {
     try {

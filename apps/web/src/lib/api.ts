@@ -1,10 +1,25 @@
 import type { AttributeValues, EffectsConfig, Rarity, ShowcaseCharacter } from '@anime-rank/shared';
 
-export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
+/**
+ * Endereço do Worker. Produção: mesma origem do site (''). Desenvolvimento: mesmo host da página na porta 8787,
+ * para o cookie SameSite=Strict funcionar e `localhost` / `127.0.0.1` serem dois jogadores diferentes no mesmo PC.
+ * NEXT_PUBLIC_API_URL sobrescreve as duas regras.
+ */
+export function apiBase(): string {
+  if (process.env.NEXT_PUBLIC_API_URL) return process.env.NEXT_PUBLIC_API_URL;
+  if (process.env.NODE_ENV === 'development' && typeof window !== 'undefined') return `${window.location.protocol}//${window.location.hostname}:8787`;
+  return '';
+}
 
-export interface Session { accessToken: string; user: { id: string; nickname: string } }
-export interface HistoryItem { matchId: string; code: string; finishedAt: number; summary: { playerId: string; nickname: string; average: number; rank: string; won: boolean }[] }
-export interface LeaderRow { playerId: string; nickname: string; games: number; wins: number; avg: number }
+/** Mesma base, em ws:// ou wss://. */
+export function wsBase(): string {
+  const base = apiBase() || (typeof window !== 'undefined' ? window.location.origin : '');
+  return base.replace(/^http/, 'ws');
+}
+
+export interface User { id: string; nickname: string; role: 'player' | 'admin' }
+/** A sessão vive num cookie HttpOnly (o JavaScript não lê o token); aqui só fica quem está logado. */
+export interface Session { user: User }
 
 export type CharacterStatus = 'draft' | 'review' | 'approved';
 export interface AdminCharacter {
@@ -16,55 +31,45 @@ export interface AdminConfig { rarityWeights: Record<Rarity, number>; rankThresh
 
 export class ApiError extends Error { constructor(public code: string, public detail?: string) { super(code); } }
 
-type Init = Omit<RequestInit, 'body'> & { token?: string; body?: unknown };
+type Init = Omit<RequestInit, 'body'> & { body?: unknown };
 
 async function call<T>(path: string, init: Init = {}): Promise<T> {
   let res: Response;
   try {
-    res = await fetch(`${API_URL}${path}`, {
+    res = await fetch(`${apiBase()}${path}`, {
       ...init,
+      credentials: 'include', // envia o cookie de sessão
       body: init.body === undefined ? undefined : JSON.stringify(init.body),
-      headers: { 'Content-Type': 'application/json', ...(init.token ? { Authorization: `Bearer ${init.token}` } : {}) },
+      headers: init.body === undefined ? undefined : { 'Content-Type': 'application/json' },
     });
   } catch { throw new ApiError('OFFLINE'); }
   if (res.status === 204) return undefined as T;
   const body = await res.json().catch(() => ({}));
   if (!res.ok) {
-    const msg = Array.isArray(body?.message) ? body.message.join('; ') : body?.message;
-    throw new ApiError(body?.error ?? (res.status === 400 ? 'INVALID_PAYLOAD' : res.status === 429 ? 'RATE_LIMITED' : res.status === 403 ? 'FORBIDDEN' : 'UNKNOWN'), msg);
+    throw new ApiError(body?.error ?? (res.status === 400 ? 'INVALID_PAYLOAD' : res.status === 429 ? 'RATE_LIMITED' : res.status === 403 ? 'FORBIDDEN' : 'UNKNOWN'), body?.message);
   }
   return body as T;
 }
 
 export const api = {
-  register: (email: string, nickname: string, password: string) => call<Session>('/auth/register', { method: 'POST', body: { email, nickname, password } }),
-  guest: (nickname: string) => call<Session>('/auth/guest', { method: 'POST', body: { nickname } }),
-  login: (email: string, password: string) => call<Session>('/auth/login', { method: 'POST', body: { email, password } }),
-  history: (token: string) => call<HistoryItem[]>('/history', { token }),
-  leaderboard: (token: string) => call<LeaderRow[]>('/leaderboard', { token }),
-  activeRoom: (token: string) => call<{ code: string | null }>('/me/active-room', { token }),
+  guest: (nickname: string) => call<Session>('/api/auth/guest', { method: 'POST', body: { nickname } }),
+  adminLogin: (token: string) => call<Session>('/api/auth/admin', { method: 'POST', body: { token } }),
+  logout: () => call<void>('/api/auth/logout', { method: 'POST' }),
+  me: () => call<Session>('/api/me'),
+  activeRoom: () => call<{ code: string | null }>('/api/me/active-room'),
+  createRoom: (settings: { maxPlayers: number; roundSeconds: number | null }) => call<{ code: string }>('/api/rooms', { method: 'POST', body: settings }),
   // públicos (sem atributos)
-  publicConfig: () => call<{ effects: EffectsConfig }>('/public/config'),
-  showcase: () => call<ShowcaseCharacter[]>('/public/characters'),
+  publicConfig: () => call<{ effects: EffectsConfig }>('/api/public/config'),
+  showcase: () => call<ShowcaseCharacter[]>('/api/public/characters'),
 };
 
 /** Somente admin (o servidor confere o papel em cada chamada). */
 export const adminApi = {
-  getConfig: (token: string) => call<AdminConfig>('/admin/config', { token }),
-  updateConfig: (token: string, patch: Partial<AdminConfig>) => call<AdminConfig>('/admin/config', { method: 'PATCH', token, body: patch }),
-  listCharacters: (token: string) => call<AdminCharacter[]>('/admin/characters', { token }),
-  createCharacter: (token: string, c: CharacterInput) => call<AdminCharacter>('/admin/characters', { method: 'POST', token, body: c }),
-  updateCharacter: (token: string, id: string, c: Partial<CharacterInput>) => call<AdminCharacter>(`/admin/characters/${encodeURIComponent(id)}`, { method: 'PATCH', token, body: c }),
-  setStatus: (token: string, id: string, status: CharacterStatus) => call<AdminCharacter>(`/admin/characters/${encodeURIComponent(id)}/status`, { method: 'PATCH', token, body: { status } }),
-  deleteCharacter: (token: string, id: string) => call<void>(`/admin/characters/${encodeURIComponent(id)}`, { method: 'DELETE', token }),
+  getConfig: () => call<AdminConfig>('/api/admin/config'),
+  updateConfig: (patch: Partial<AdminConfig>) => call<AdminConfig>('/api/admin/config', { method: 'PATCH', body: patch }),
+  listCharacters: () => call<AdminCharacter[]>('/api/admin/characters'),
+  createCharacter: (c: CharacterInput) => call<AdminCharacter>('/api/admin/characters', { method: 'POST', body: c }),
+  updateCharacter: (id: string, c: Partial<CharacterInput>) => call<AdminCharacter>(`/api/admin/characters/${encodeURIComponent(id)}`, { method: 'PATCH', body: c }),
+  setStatus: (id: string, status: CharacterStatus) => call<AdminCharacter>(`/api/admin/characters/${encodeURIComponent(id)}/status`, { method: 'PATCH', body: { status } }),
+  deleteCharacter: (id: string) => call<void>(`/api/admin/characters/${encodeURIComponent(id)}`, { method: 'DELETE' }),
 };
-
-/** Lê o papel do JWT só para decidir o que MOSTRAR. A autorização real é sempre do servidor. */
-export function roleOf(token: string | undefined): 'admin' | 'player' | null {
-  if (!token) return null;
-  try {
-    const part = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
-    const json = JSON.parse(decodeURIComponent(escape(atob(part)))) as { role?: string };
-    return json.role === 'admin' ? 'admin' : 'player';
-  } catch { return null; }
-}

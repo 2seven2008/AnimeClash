@@ -12,7 +12,6 @@ const STATUS_COLOR: Record<CharacterStatus, string> = { draft: 'bg-white/15 text
 
 const errText = (e: unknown) => (e instanceof ApiError ? e.detail ?? errorMessage(e.code) : errorMessage('UNKNOWN'));
 
-function useToken() { return useGame((s) => s.session?.accessToken ?? ''); }
 
 // ---------------------------------------------------------------------------------------------
 // Pequenos campos reutilizáveis
@@ -47,7 +46,6 @@ function Notice({ ok, children }: { ok?: boolean; children: React.ReactNode }) {
 // Aba: Efeitos
 // ---------------------------------------------------------------------------------------------
 function EffectsTab({ config, onSaved }: { config: AdminConfig; onSaved: (c: AdminConfig) => void }) {
-  const token = useToken();
   const showcase = useGame((s) => s.showcase);
   const loadShowcase = useGame((s) => s.loadShowcase);
   const [fx, setFx] = useState<EffectsConfig>(config.effects);
@@ -61,7 +59,7 @@ function EffectsTab({ config, onSaved }: { config: AdminConfig; onSaved: (c: Adm
 
   async function save() {
     setBusy(true); setMsg(null);
-    try { const next = await adminApi.updateConfig(token, { effects: fx }); onSaved(next); setFx(next.effects); setMsg({ ok: true, text: 'Salvo. Vale a partir da próxima partida.' }); }
+    try { const next = await adminApi.updateConfig({ effects: fx }); onSaved(next); setFx(next.effects); setMsg({ ok: true, text: 'Salvo. Vale a partir da próxima partida.' }); }
     catch (e) { setMsg({ ok: false, text: errText(e) }); }
     finally { setBusy(false); }
   }
@@ -124,7 +122,6 @@ function EffectsTab({ config, onSaved }: { config: AdminConfig; onSaved: (c: Adm
 // Aba: Jogo (pesos de raridade e ranks)
 // ---------------------------------------------------------------------------------------------
 function GameTab({ config, onSaved }: { config: AdminConfig; onSaved: (c: AdminConfig) => void }) {
-  const token = useToken();
   const [weights, setWeights] = useState(config.rarityWeights);
   const [ranks, setRanks] = useState(() => RANKS.map((r) => ({ rank: r, min: config.rankThresholds.find((t) => t.rank === r)?.min ?? 0 })));
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -133,7 +130,7 @@ function GameTab({ config, onSaved }: { config: AdminConfig; onSaved: (c: AdminC
   async function save() {
     setMsg(null);
     try {
-      const next = await adminApi.updateConfig(token, { rarityWeights: weights, rankThresholds: [...ranks].sort((a, b) => b.min - a.min) });
+      const next = await adminApi.updateConfig({ rarityWeights: weights, rankThresholds: [...ranks].sort((a, b) => b.min - a.min) });
       onSaved(next); setMsg({ ok: true, text: 'Salvo. Vale a partir da próxima partida.' });
     } catch (e) { setMsg({ ok: false, text: errText(e) }); }
   }
@@ -238,14 +235,13 @@ function CharacterForm({ initial, onCancel, onSave }: { initial: AdminCharacter 
 }
 
 function CharactersTab() {
-  const token = useToken();
   const [list, setList] = useState<AdminCharacter[] | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [q, setQ] = useState('');
   const [statusFilter, setStatusFilter] = useState<CharacterStatus | 'all'>('all');
   const [editing, setEditing] = useState<AdminCharacter | 'new' | null>(null);
 
-  const reload = useCallback(() => { adminApi.listCharacters(token).then(setList).catch((e) => setErr(errText(e))); }, [token]);
+  const reload = useCallback(() => { adminApi.listCharacters().then(setList).catch((e) => setErr(errText(e))); }, []);
   useEffect(() => { reload(); }, [reload]);
 
   const shown = useMemo(() => {
@@ -255,22 +251,22 @@ function CharactersTab() {
 
   async function save(input: CharacterInput, status?: CharacterStatus) {
     if (editing === 'new') {
-      const created = await adminApi.createCharacter(token, input);
-      if (status && status !== created.status) await adminApi.setStatus(token, created._id, status);
+      const created = await adminApi.createCharacter(input);
+      if (status && status !== created.status) await adminApi.setStatus(created._id, status);
     } else if (editing) {
-      const updated = await adminApi.updateCharacter(token, editing._id, input);
-      if (status && status !== updated.status) await adminApi.setStatus(token, editing._id, status);
+      const updated = await adminApi.updateCharacter(editing._id, input);
+      if (status && status !== updated.status) await adminApi.setStatus(editing._id, status);
     }
     setEditing(null); reload();
   }
 
   async function quickStatus(c: AdminCharacter, status: CharacterStatus) {
-    try { await adminApi.setStatus(token, c._id, status); reload(); } catch (e) { setErr(errText(e)); }
+    try { await adminApi.setStatus(c._id, status); reload(); } catch (e) { setErr(errText(e)); }
   }
 
   async function remove(c: AdminCharacter) {
     if (!window.confirm(`Excluir "${c.name}" (${c.anime}) definitivamente? Isso não pode ser desfeito. Partidas antigas não são afetadas.`)) return;
-    try { await adminApi.deleteCharacter(token, c._id); reload(); } catch (e) { setErr(errText(e)); }
+    try { await adminApi.deleteCharacter(c._id); reload(); } catch (e) { setErr(errText(e)); }
   }
 
   if (editing) return <CharacterForm initial={editing === 'new' ? null : editing} onCancel={() => setEditing(null)} onSave={save} />;
@@ -325,11 +321,10 @@ function CharactersTab() {
 // Painel
 // ---------------------------------------------------------------------------------------------
 export function AdminPanel() {
-  const token = useToken();
   const [tab, setTab] = useState<Tab>('effects');
   const [config, setConfig] = useState<AdminConfig | null>(null);
   const [err, setErr] = useState<string | null>(null);
-  useEffect(() => { adminApi.getConfig(token).then(setConfig).catch((e) => setErr(errText(e))); }, [token]);
+  useEffect(() => { adminApi.getConfig().then(setConfig).catch((e) => setErr(errText(e))); }, []);
 
   const tabs: { id: Tab; label: string }[] = [{ id: 'effects', label: 'Efeitos' }, { id: 'game', label: 'Jogo' }, { id: 'characters', label: 'Personagens' }];
   return (

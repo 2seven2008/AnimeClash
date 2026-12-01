@@ -1,0 +1,38 @@
+// Worker do AnimeClash: API HTTP + WebSocket das salas (Durable Objects) + D1.
+// Desenvolvimento local: `npm run dev -w @anime-rank/worker` (tudo simulado pelo Miniflare, sem conta Cloudflare).
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "anime-clash",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true },
+  // Site (Next exportado estático em apps/web/out) servido pelo próprio Worker: mesma origem da API e do WebSocket.
+  // Só /api, /ws e links antigos /room/CODIGO passam pelo código do Worker; o resto é arquivo estático.
+  "assets": {
+    "directory": "../web/out",
+    "binding": "ASSETS",
+    "not_found_handling": "404-page",
+    "run_worker_first": ["/api/*", "/ws/*", "/room/*"]
+  },
+  "durable_objects": {
+    "bindings": [
+      { "name": "ROOMS", "class_name": "RoomDO" },
+      { "name": "MATCHMAKER", "class_name": "MatchmakerDO" }
+    ]
+  },
+  // Plano grátis: só Durable Objects com SQLite.
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["RoomDO", "MatchmakerDO"] }],
+  "d1_databases": [
+    // database_id real é preenchido depois de `wrangler d1 create anime-clash` (só no deploy).
+    { "binding": "DB", "database_name": "anime-clash", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "migrations" }
+  ],
+  "vars": {
+    "DISCONNECT_GRACE_SECONDS": "30",
+    "MATCHMAKING_SIZE": "2",
+    "MATCHMAKING_ROUND_SECONDS": "30"
+  }
+  // Segredos (não versionados): `wrangler secret put ADMIN_TOKEN`. Local: arquivo .dev.vars.
+  // WEB_ORIGIN (origens extras aceitas, só para o site em `next dev` na :3000) também fica no .dev.vars:
+  // em produção o site é servido pelo próprio Worker (mesma origem) e não precisa dela.
+}

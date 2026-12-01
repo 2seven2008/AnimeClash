@@ -3,15 +3,13 @@ import { EVENTS } from '@anime-rank/shared';
 import { motion, useReducedMotion } from 'framer-motion';
 import { useState } from 'react';
 import Link from 'next/link';
-import { roleOf } from '@/lib/api';
 import { errorMessage } from '@/lib/labels';
 import { useGame } from '@/stores/game';
 import { HowToPlay } from './HowToPlay';
-import { InfoPanels, InfoTab } from './InfoPanels';
-import { Icon, IconName } from './ui/Icon';
+import { Icon } from './ui/Icon';
 import { Sheet } from './ui/Sheet';
 
-type Panel = null | 'code' | 'help' | InfoTab;
+type Panel = null | 'code' | 'help';
 
 /** Entrada escalonada dos botões do menu. */
 const item = (i: number, reduce: boolean | null) => ({
@@ -19,15 +17,6 @@ const item = (i: number, reduce: boolean | null) => ({
   animate: { opacity: 1, y: 0, scale: 1 },
   transition: { type: 'spring' as const, stiffness: 420, damping: 24, delay: reduce ? 0 : 0.08 + i * 0.07 },
 });
-
-function Tile({ icon, label, onClick, color = 'g-dark', i }: { icon: IconName; label: string; onClick: () => void; color?: string; i: number }) {
-  const reduce = useReducedMotion();
-  return (
-    <motion.button {...item(i, reduce)} onClick={onClick} className={`btn-game ${color} h-20 flex-col gap-1 px-2 text-[11px] short:h-14 short:flex-row short:text-xs sm:h-24 sm:text-xs`}>
-      <Icon name={icon} className="h-7 w-7 short:h-5 short:w-5" />{label}
-    </motion.button>
-  );
-}
 
 /** Menu principal (logado): botões grandes estilo jogo + gavetas para o resto. */
 export function HomeMenu() {
@@ -52,13 +41,13 @@ export function HomeMenu() {
     <>
       {/* barra do jogador */}
       <div className="flex items-center justify-between gap-3">
-        <button onClick={() => setPanel('profile')} className="flex min-w-0 items-center gap-2 rounded-full bg-black/60 py-1 pl-1 pr-4 ring-1 ring-white/15 hover:ring-white/40">
+        <div className="flex min-w-0 items-center gap-2 rounded-full bg-black/60 py-1 pl-1 pr-4 ring-1 ring-white/15">
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-marker text-lg font-black text-table">{nick.slice(0, 1).toUpperCase()}</span>
           <span className="truncate text-sm font-extrabold">{nick}</span>
-        </button>
+        </div>
         <div className="flex shrink-0 gap-2">
-          {roleOf(session?.accessToken) === 'admin' && (
-            <Link href="/admin" aria-label="Painel admin" title="Painel admin" className="rounded-full bg-marker p-2.5 text-table ring-1 ring-white/15 hover:brightness-110"><Icon name="gear" className="h-5 w-5" /></Link>
+          {session?.user.role === 'admin' && (
+            <Link href="/admin" prefetch={false} aria-label="Painel admin" title="Painel admin" className="rounded-full bg-marker p-2.5 text-table ring-1 ring-white/15 hover:brightness-110"><Icon name="gear" className="h-5 w-5" /></Link>
           )}
           <button onClick={() => setPanel('help')} aria-label="Como jogar" className="rounded-full bg-black/60 p-2.5 ring-1 ring-white/15 hover:ring-white/40"><Icon name="help" className="h-5 w-5" /></button>
           <button onClick={logout} aria-label="Sair" className="rounded-full bg-black/60 p-2.5 ring-1 ring-white/15 hover:ring-white/40"><Icon name="logout" className="h-5 w-5" /></button>
@@ -78,11 +67,6 @@ export function HomeMenu() {
           <motion.button {...item(2, reduce)} className="btn-game g-green h-16 text-sm short:h-12 sm:text-lg" disabled={offline || busy} onClick={() => { setError(null); setPanel('code'); }}>
             <Icon name="key" />Código
           </motion.button>
-        </div>
-        <div className="grid grid-cols-3 gap-3 short:gap-2">
-          <Tile i={3} icon="user" label="Perfil" onClick={() => setPanel('profile')} />
-          <Tile i={4} icon="clock" label="Histórico" onClick={() => setPanel('history')} />
-          <Tile i={5} icon="trophy" label="Ranking" color="g-purple" onClick={() => setPanel('ranking')} />
         </div>
         <p className="min-h-5 text-center text-sm font-bold text-danger" role="alert">{error ?? (offline ? 'Conectando ao servidor…' : '')}</p>
       </nav>
@@ -108,9 +92,6 @@ export function HomeMenu() {
         </form>
       </Sheet>
       <Sheet open={panel === 'help'} onClose={close} title="Como jogar"><HowToPlay /></Sheet>
-      <Sheet open={panel === 'profile' || panel === 'history' || panel === 'ranking'} onClose={close} title="Estatísticas">
-        {(panel === 'profile' || panel === 'history' || panel === 'ranking') && <InfoPanels initial={panel} />}
-      </Sheet>
     </>
   );
 }

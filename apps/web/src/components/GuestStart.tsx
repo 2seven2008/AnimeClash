@@ -4,7 +4,6 @@ import { useState } from 'react';
 import { api, ApiError } from '@/lib/api';
 import { errorMessage } from '@/lib/labels';
 import { useGame } from '@/stores/game';
-import { AuthPanel } from './AuthPanel';
 import { HowToPlay } from './HowToPlay';
 import { Icon } from './ui/Icon';
 import { Sheet } from './ui/Sheet';
@@ -12,14 +11,14 @@ import { Sheet } from './ui/Sheet';
 const SUGGESTIONS = ['Shinobi', 'Pirata', 'Sayajin', 'Feiticeiro', 'Ninja', 'Hashira', 'Cacador', 'Alquimista'];
 const randomNick = () => `${SUGGESTIONS[Math.floor(Math.random() * SUGGESTIONS.length)]}${Math.floor(100 + Math.random() * 900)}`;
 
-/** Tela de entrada (sem sessão): só um apelido e um botão grande. Conta é opcional. */
+/** Tela de entrada (sem sessão): só um apelido e um botão grande. Todo jogador é convidado. */
 export function GuestStart({ invite }: { invite: string | null }) {
   const setSession = useGame((s) => s.setSession);
   const reduce = useReducedMotion();
   const [nick, setNick] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [sheet, setSheet] = useState<null | 'login' | 'register' | 'help'>(null);
+  const [sheet, setSheet] = useState<null | 'help'>(null);
 
   async function play(e: React.FormEvent) {
     e.preventDefault(); setBusy(true); setError(null);
@@ -47,18 +46,11 @@ export function GuestStart({ invite }: { invite: string | null }) {
         <button className="btn-game g-yellow h-20 text-3xl short:h-14 short:text-2xl sm:h-24 sm:text-4xl" disabled={busy || nick.length < 3}>
           <Icon name="play" filled className="h-8 w-8 sm:h-10 sm:w-10" />{busy ? '…' : invite ? 'Entrar' : 'Jogar'}
         </button>
-        <p className="text-center text-xs text-ink/60">Sem e-mail, sem senha. Conta é opcional (guarda seu histórico em qualquer aparelho).</p>
-        <div className="grid grid-cols-3 gap-3 short:gap-2">
-          <button type="button" onClick={() => setSheet('help')} className="btn-game g-dark h-14 px-2 text-xs"><Icon name="help" className="h-5 w-5" />Como jogar</button>
-          <button type="button" onClick={() => setSheet('login')} className="btn-game g-dark h-14 px-2 text-xs"><Icon name="user" className="h-5 w-5" />Entrar</button>
-          <button type="button" onClick={() => setSheet('register')} className="btn-game g-dark h-14 px-2 text-xs"><Icon name="key" className="h-5 w-5" />Criar conta</button>
-        </div>
+        <p className="text-center text-xs text-ink/60">Sem e-mail, sem senha. Seu histórico fica salvo neste navegador.</p>
+        <button type="button" onClick={() => setSheet('help')} className="btn-game g-dark h-14 px-2 text-xs"><Icon name="help" className="h-5 w-5" />Como jogar</button>
       </motion.form>
 
       <Sheet open={sheet === 'help'} onClose={() => setSheet(null)} title="Como jogar"><HowToPlay /></Sheet>
-      <Sheet open={sheet === 'login' || sheet === 'register'} onClose={() => setSheet(null)} title={sheet === 'register' ? 'Criar conta' : 'Entrar'}>
-        {(sheet === 'login' || sheet === 'register') && <AuthPanel key={sheet} initialMode={sheet} bare />}
-      </Sheet>
     </>
   );
 }

@@ -1,14 +1,11 @@
-import path from "node:path";
-import { fileURLToPath } from "node:url";
-
-const here = path.dirname(fileURLToPath(import.meta.url));
-
-/** @type {import('next').NextConfig} */
+/**
+ * Exportação estática: `next build` gera arquivos em `out/`, servidos pelo próprio Worker do Cloudflare
+ * (mesma origem da API e do WebSocket). Não há servidor Node em produção.
+ * @type {import('next').NextConfig}
+ */
 export default {
-  output: "standalone",
+  output: "export",
   reactStrictMode: true,
-  // só desenvolvimento: permite abrir um 2º jogador em http://127.0.0.1:3000 (outro localStorage)
+  // só desenvolvimento: permite abrir um 2º jogador em http://127.0.0.1:3000 (outro cookie)
   allowedDevOrigins: ["127.0.0.1"],
-  // raiz do monorepo (caminho válido em Windows, Mac e Linux)
-  outputFileTracingRoot: path.resolve(here, "../../"),
 };

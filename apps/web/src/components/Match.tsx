@@ -10,6 +10,7 @@ import { Avatar } from './Avatar';
 import { CardBack, CharacterCard } from './CharacterCard';
 import { Countdown } from './Countdown';
 import { BigCountdown, ContainerBurst, isHigh, SlotReel } from './Effects';
+import { Matchup } from './Matchup';
 import { SlotSheet } from './SlotSheet';
 
 const CARD_W = 'w-36 sm:w-44 xl:w-60 short:w-28';
@@ -51,8 +52,6 @@ function PlayerCard({ p, me, card }: { p: PlayerView; me: boolean; card: React.R
 
 export function Match({ room }: { room: RoomView }) {
   const request = useGame((s) => s.request);
-  const showcase = useGame((s) => s.showcase);
-  const loadShowcase = useGame((s) => s.loadShowcase);
   const reduce = useReducedMotion();
   const now = useServerNow(100);
   const [selected, setSelected] = useState<Attribute | null>(null);
@@ -66,7 +65,6 @@ export function Match({ room }: { room: RoomView }) {
   const fx = room.effects;
   const tl = room.timeline;
 
-  useEffect(() => { loadShowcase(); }, [loadShowcase]);
   // nova rodada => limpa a seleção
   useEffect(() => { setSelected(null); setError(null); }, [draw?.drawId]);
 
@@ -92,9 +90,9 @@ export function Match({ room }: { room: RoomView }) {
   function cardFor(c: PlacedCharacter, ownerId: string) {
     if (inCountdown) return <CardBack label="?" />;
     if (rolling && tl) {
-      return <SlotReel key={`reel-${room.round}-${ownerId}`} target={c} pool={showcase} items={fx.rouletteItems} durationMs={tl.rollEndsAt - now} seed={`${room.code}-${room.round}-${ownerId}`} />;
+      return <SlotReel key={`reel-${room.round}-${ownerId}`} items={fx.rouletteItems} durationMs={tl.rollEndsAt - now} />;
     }
-    const card = <CharacterCard key={`${ownerId}-${room.round}`} c={c} reveal={!fx.rouletteEnabled} />;
+    const card = <CharacterCard key={`${ownerId}-${room.round}`} c={c} reveal />;
     if (fx.containerEnabled && isHigh(c.rarity, fx.containerMinRarity)) {
       return <ContainerBurst key={`burst-${ownerId}-${room.round}`} c={c} active={burstActive(c)} particles={fx.particles}>{card}</ContainerBurst>;
     }
@@ -114,6 +112,9 @@ export function Match({ room }: { room: RoomView }) {
     : inCountdown ? 'Prepare-se…'
     : !open ? 'Sorteando…'
     : selected ? `Confirmar em ${ATTR_LABEL[selected]}` : 'Escolha um atributo';
+
+  // Antes da 1ª rodada (fila ou sala privada): mostra quem vai se enfrentar durante a contagem inicial.
+  if (inCountdown) return <Matchup players={room.players} meId={room.me.id} msLeft={countdownEnd! - now} />;
 
   return (
     <motion.main

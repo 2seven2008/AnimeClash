@@ -63,9 +63,11 @@ body::after {
 /* Texto "VS" amarelo com contorno */
 .vs-text {
   font-family: Inter, system-ui, sans-serif; font-weight: 900; font-style: italic; letter-spacing: -0.06em;
-  background: linear-gradient(180deg, #fff27a 0%, #ffd60a 45%, #b38f00 100%);
+  background: linear-gradient(180deg, #fff27a 0%, #ffd60a 50%, #e0a800 100%);
   -webkit-background-clip: text; background-clip: text; color: transparent;
-  -webkit-text-stroke: 2px #2a2200; filter: drop-shadow(0 4px 0 #000) drop-shadow(0 0 18px rgba(255,214,10,.35));
+  /* Contorno por sombras (não -webkit-text-stroke: na Inter itálica ele desenha linhas dentro das letras). */
+  filter: drop-shadow(1.5px 0 0 #2a2200) drop-shadow(-1.5px 0 0 #2a2200) drop-shadow(0 1.5px 0 #2a2200) drop-shadow(0 -1.5px 0 #2a2200)
+          drop-shadow(0 4px 0 #000) drop-shadow(0 0 18px rgba(255,214,10,.35));
 }
 
 /* ---------- Cartas e raridade ---------- */

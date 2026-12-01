@@ -11,7 +11,8 @@
     "create-admin": "node dist/scripts/create-admin.js",
     "seed-dev": "node dist/scripts/seed-dev.js",
     "dev-db": "node dist/scripts/dev-db.js",
-    "seed-catalog": "node dist/scripts/seed-catalog.js"
+    "seed-catalog": "node dist/scripts/seed-catalog.js",
+    "export-to-d1": "node dist/scripts/export-to-d1.js"
   },
   "dependencies": {
     "@anime-rank/shared": "*",
@@ -43,6 +44,7 @@
     "mongodb-memory-server": "^10.4.3",
     "socket.io-client": "^4.8.4",
     "ts-jest": "^29.2.0",
-    "typescript": "^5.6.0"
+    "typescript": "^5.6.0",
+    "@types/ioredis-mock": "^8.2.8"
   }
 }

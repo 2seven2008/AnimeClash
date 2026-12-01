@@ -1,9 +1,8 @@
 'use client';
-import { PlacedCharacter, RARITIES, Rarity, ShowcaseCharacter } from '@anime-rank/shared';
+import { PlacedCharacter, RARITIES, Rarity } from '@anime-rank/shared';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { useMemo, useState } from 'react';
 import { RARITY_LABEL } from '@/lib/labels';
-import { CharacterCard } from './CharacterCard';
 
 const CARD_W = 'w-36 sm:w-44 xl:w-60 short:w-28';
 
@@ -34,62 +33,46 @@ export function BigCountdown({ msLeft }: { msLeft: number }) {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Roleta caça-níquel: uma "bobina" vertical de cartas que desacelera e para no personagem sorteado.
-// Puramente visual: o personagem já foi sorteado pelo servidor antes da animação começar.
+// Roleta: bobina vertical só com "???" e um quadrado "?" girando no centro. Não mostra nem carrega
+// nenhum personagem (nem imagem) durante o giro; o sorteado só aparece quando a roleta para.
+// O personagem já foi sorteado pelo servidor antes da animação começar.
 // ---------------------------------------------------------------------------------------------
-function pickDecoys(pool: ShowcaseCharacter[], target: PlacedCharacter, n: number, seed: string): PlacedCharacter[] {
-  const others = pool.filter((c) => c.name !== target.name);
-  const fallback: PlacedCharacter[] = RARITIES.map((r) => ({ name: '???', anime: '', rarity: r, imageUrl: null }));
-  const src = others.length ? others : fallback;
-  // pseudo-aleatório estável por rodada (não muda a cada re-render)
-  let h = 2166136261;
-  for (const ch of seed) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
-  const out: PlacedCharacter[] = [];
-  for (let i = 0; i < n; i++) { h = Math.imul(h ^ (h >>> 15), 2246822507) ^ i; out.push(src[Math.abs(h) % src.length]); }
-  // Os últimos antes do alvo tendem a ser raros: dá a sensação de "quase!".
-  const rare = src.filter((c) => RARITIES.indexOf(c.rarity) >= 3);
-  if (rare.length && n > 3) { out[n - 1] = rare[Math.abs(h) % rare.length]; out[n - 3] = rare[Math.abs(h >> 3) % rare.length]; }
-  return out;
-}
-
-function ReelFace({ c }: { c: PlacedCharacter }) {
+function HiddenFace() {
   return (
-    <div className={`rarity-${c.rarity} card-face relative aspect-square w-full shrink-0`}>
-      {c.imageUrl
-        // eslint-disable-next-line @next/next/no-img-element
-        ? <img src={c.imageUrl} alt="" className="absolute inset-0 h-full w-full object-cover" />
-        : <span aria-hidden className="absolute inset-0 flex items-center justify-center font-logo text-7xl sm:text-8xl" style={{ color: 'var(--rc)' }}>{c.name.slice(0, 1)}</span>}
-      <p className="text-outline absolute inset-x-0 top-2 truncate px-2 text-center text-sm font-black sm:text-base">{c.name}</p>
-      <p className="text-outline absolute inset-x-0 bottom-2 text-center text-xs font-black uppercase" style={{ color: 'var(--rc)' }}>{RARITY_LABEL[c.rarity]}</p>
+    <div className="card-face relative flex aspect-square w-full shrink-0 items-center justify-center" style={{ ['--rc' as string]: '#3a3a44' }}>
+      <span className="text-outline text-4xl font-black tracking-widest text-white/70 sm:text-5xl">???</span>
     </div>
   );
 }
 
-export function SlotReel({ target, pool, items, durationMs, seed }: { target: PlacedCharacter; pool: ShowcaseCharacter[]; items: number; durationMs: number; seed: string }) {
+export function SlotReel({ items, durationMs }: { items: number; durationMs: number }) {
   const reduce = useReducedMotion();
-  // Fixa a duração no primeiro render (re-renders não reiniciam a roleta).
-  const [dur] = useState(durationMs);
-  // Fixa também os figurantes: se a vitrine carregar no meio, a bobina não troca.
-  const [strip] = useState(() => [...pickDecoys(pool, target, items, seed), target]);
-  const n = strip.length;
-  if (reduce || dur < 250) return <CharacterCard c={target} />;
-  durationMs = dur;
+  const [dur] = useState(durationMs); // fixa no 1º render: re-renders não reiniciam a roleta
+  const n = items + 1;
   return (
     <div className={`${CARD_W} select-none`} aria-label="Sorteando personagem…" role="img">
       <div className="card-frame relative">
         <div className="relative aspect-square overflow-hidden rounded-lg">
-          <motion.div
-            className="absolute inset-x-0 top-0 flex flex-col"
-            style={{ height: `${n * 100}%` }}
-            initial={{ y: '0%', filter: 'blur(0px)' }}
-            animate={{ y: `${(-(n - 1) / n) * 100}%`, filter: ['blur(0px)', 'blur(3px)', 'blur(3px)', 'blur(0px)'] }}
-            transition={{ y: { duration: durationMs / 1000, ease: [0.12, 0.75, 0.2, 1] }, filter: { duration: durationMs / 1000, times: [0, 0.1, 0.7, 1] } }}
-          >
-            {strip.map((c, i) => <div key={i} className="h-full" style={{ height: `${100 / n}%` }}><ReelFace c={c} /></div>)}
-          </motion.div>
+          {reduce || dur < 250 ? <HiddenFace /> : (
+            <motion.div
+              className="absolute inset-x-0 top-0 flex flex-col"
+              style={{ height: `${n * 100}%` }}
+              initial={{ y: '0%', filter: 'blur(0px)' }}
+              animate={{ y: `${(-(n - 1) / n) * 100}%`, filter: ['blur(0px)', 'blur(3px)', 'blur(3px)', 'blur(0px)'] }}
+              transition={{ y: { duration: dur / 1000, ease: [0.12, 0.75, 0.2, 1] }, filter: { duration: dur / 1000, times: [0, 0.1, 0.7, 1] } }}
+            >
+              {Array.from({ length: n }, (_, i) => <div key={i} style={{ height: `${100 / n}%` }}><HiddenFace /></div>)}
+            </motion.div>
+          )}
           {/* vidro da máquina: sombra em cima e embaixo + linha central */}
           <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/70 via-transparent to-black/70" />
           <div className="pointer-events-none absolute inset-x-0 top-1/2 h-0.5 -translate-y-1/2 bg-marker/70 shadow-[0_0_12px_#ffd60a]" />
+          {/* quadrado "?" girando no centro durante todo o giro */}
+          <motion.span aria-hidden
+            className="absolute left-1/2 top-1/2 -ml-8 -mt-8 flex h-16 w-16 items-center justify-center rounded-xl border-2 border-marker bg-black/85 text-4xl font-black text-marker shadow-[0_0_24px_rgba(255,214,10,.5)] sm:-ml-10 sm:-mt-10 sm:h-20 sm:w-20 sm:text-5xl"
+            animate={reduce ? undefined : { rotate: 360 }} transition={{ duration: 1.1, repeat: Infinity, ease: 'linear' }}>
+            ?
+          </motion.span>
         </div>
         <span aria-hidden className="absolute -left-3 top-1/2 -translate-y-1/2 text-2xl text-marker drop-shadow">▶</span>
         <span aria-hidden className="absolute -right-3 top-1/2 -translate-y-1/2 text-2xl text-marker drop-shadow">◀</span>

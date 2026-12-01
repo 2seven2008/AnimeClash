@@ -32,9 +32,9 @@ export function EffectsPreview({ fx, pool, rarity, runId }: { fx: EffectsConfig;
 
   let card: React.ReactNode;
   if (inCountdown) card = <CardBack label="?" />;
-  else if (rolling) card = <SlotReel key="reel" target={target} pool={pool} items={fx.rouletteItems} durationMs={rollEnd - now} seed={`preview-${runId}`} />;
+  else if (rolling) card = <SlotReel key="reel" items={fx.rouletteItems} durationMs={rollEnd - now} />;
   else {
-    const c = <CharacterCard c={target} reveal={!fx.rouletteEnabled} />;
+    const c = <CharacterCard c={target} reveal />;
     card = high ? <ContainerBurst c={target} active={burst} particles={fx.particles}>{c}</ContainerBurst> : c;
   }
 

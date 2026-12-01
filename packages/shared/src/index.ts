@@ -156,3 +156,4 @@ export const EVENTS = {
 } as const;
 
 export type Ack<T = object> = ({ ok: true } & T) | { ok: false; error: string };
+export * from './protocol';
