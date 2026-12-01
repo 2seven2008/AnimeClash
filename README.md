@@ -22,6 +22,8 @@ packages/shared   tipos e eventos públicos (nada secreto passa por aqui)
 
 Novo backend em `apps/worker` (Workers + Durable Objects + D1), ao lado do NestJS. Estado, arquitetura, protocolo e como rodar: **[docs/MIGRACAO-CLOUDFLARE.md](docs/MIGRACAO-CLOUDFLARE.md)**.
 
+**Colocar online de graça:** passo a passo em [docs/COLOCAR-ONLINE.md](docs/COLOCAR-ONLINE.md).
+
 ## Colocar online
 
 Passo a passo gratuito (Render + MongoDB Atlas): **[docs/DEPLOY.md](docs/DEPLOY.md)**. Também explica como rodar localmente sem Docker.
