@@ -40,7 +40,7 @@ export function EffectsPreview({ fx, pool, rarity, runId }: { fx: EffectsConfig;
   }
 
   return (
-    <div className="relative flex min-h-[26rem] flex-wrap items-center justify-center gap-8 overflow-hidden rounded-2xl border border-white/10 bg-black/40 p-6">
+    <div className="relative flex min-h-[26rem] flex-wrap items-center justify-center gap-8 overflow-hidden rounded-2xl border border-ink/10 bg-black/40 p-6">
       {countdownEnd !== null && now < countdownEnd + 700 && <BigCountdown msLeft={countdownEnd - now} />}
       <div className="w-56">{!inCountdown && <SlotSheet label="Prévia dos atributos" side="left" intro={fx.buttonsIntro} board={EMPTY_BOARD} />}</div>
       <motion.div animate={burst && fx.screenShake && now < rollEnd + 600 ? { x: [0, -12, 11, -9, 7, -4, 2, 0] } : { x: 0 }} transition={{ duration: 0.5 }}>{card}</motion.div>

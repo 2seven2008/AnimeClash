@@ -7,6 +7,7 @@ import { roomPath } from '@/lib/routes';
 import { useGame } from '@/stores/game';
 import { Avatar } from './Avatar';
 import { Logo } from './Logo';
+import { SettingsButton } from './Settings';
 import { Icon } from './ui/Icon';
 
 const TIMERS: { label: string; value: number | null }[] = [
@@ -38,16 +39,16 @@ export function Lobby({ room }: { room: RoomView }) {
   return (
     <main className="safe-x mx-auto flex min-h-dvh w-full max-w-3xl flex-col gap-5 pb-36 pt-4 short:pb-28 sm:pt-8">
       <header className="flex items-center justify-between gap-3">
-        <button onClick={() => run(EVENTS.roomLeave)} className="flex items-center gap-1.5 rounded-full bg-black/60 px-3 py-2 text-xs font-black uppercase ring-1 ring-white/15 hover:ring-white/40">
+        <button onClick={() => run(EVENTS.roomLeave)} className="chip flex h-11 items-center gap-1.5 px-3 text-xs font-black uppercase">
           <Icon name="logout" className="h-4 w-4 rotate-180" />Sair
         </button>
-        <Logo size="sm" />
+        <span className="flex items-center gap-3"><Logo size="sm" /><SettingsButton /></span>
       </header>
 
       <section className="panel flex flex-col items-center gap-3 p-5 text-center short:flex-row short:justify-between short:p-4 short:text-left" aria-label="Código da sala">
         <div>
           <p className="text-xs font-black uppercase tracking-widest text-ink/60">Código da sala</p>
-          <p className="text-5xl font-black tracking-[0.15em] sm:text-7xl short:text-4xl" aria-label={room.code.split('').join(' ')}>{room.code}</p>
+          <p className="font-display text-6xl tracking-[0.15em] sm:text-8xl short:text-5xl" aria-label={room.code.split('').join(' ')}>{room.code}</p>
         </div>
         <button type="button" onClick={invite} className="btn-game g-blue h-12 text-sm">
           <Icon name="link" className="h-5 w-5" />{copied ? 'Link copiado!' : canShare ? 'Convidar amigos' : 'Copiar convite'}
@@ -55,11 +56,11 @@ export function Lobby({ room }: { room: RoomView }) {
       </section>
 
       <section aria-label="Jogadores">
-        <h2 className="mb-3 text-xl font-black uppercase italic">Jogadores <span className="text-marker">{room.players.length}/{room.settings.maxPlayers}</span></h2>
+        <h2 className="mb-3 font-display text-3xl uppercase">Jogadores <span className="text-marker">{room.players.length}/{room.settings.maxPlayers}</span></h2>
         <ul className="grid grid-cols-2 gap-2 sm:gap-3 short:grid-cols-4">
           {slots.map((p, i) => (
             <motion.li key={p?.id ?? `empty-${i}`} initial={reduce || !p ? false : { scale: 0.7, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}
-              className={`flex min-w-0 items-center justify-between gap-2 rounded-2xl p-2.5 ${p ? 'bg-panel2/90 ring-1 ring-white/15' : 'border-2 border-dashed border-white/15'}`}>
+              className={`flex min-w-0 items-center justify-between gap-2 p-2.5 ${p ? 'border-[3px] border-ink bg-panel shadow-[3px_3px_0_rgb(var(--line-rgb))]' : 'border-[3px] border-dashed border-ink/30'}`}>
               {p ? (
                 <>
                   <span className="flex min-w-0 items-center gap-2">
@@ -70,7 +71,7 @@ export function Lobby({ room }: { room: RoomView }) {
                     </span>
                   </span>
                   {isHost && p.id !== room.me.id && (
-                    <button className="shrink-0 rounded-full bg-white/10 p-1.5 hover:bg-danger" onClick={() => run(EVENTS.roomKick, { playerId: p.id })} aria-label={`Remover ${p.nickname}`}>
+                    <button className="shrink-0 border-2 border-ink bg-panel2 p-1 hover:bg-danger hover:text-white" onClick={() => run(EVENTS.roomKick, { playerId: p.id })} aria-label={`Remover ${p.nickname}`}>
                       <Icon name="close" className="h-4 w-4" />
                     </button>
                   )}
@@ -98,7 +99,7 @@ export function Lobby({ room }: { room: RoomView }) {
       </section>
 
       {/* barra de ação fixa no rodapé (alcançável com o polegar) */}
-      <div className="safe-x safe-b fixed inset-x-0 bottom-0 z-20 bg-gradient-to-t from-black via-black/90 to-transparent pt-8">
+      <div className="safe-x safe-b fixed inset-x-0 bottom-0 z-20 bg-gradient-to-t from-table via-table/90 to-transparent pt-8">
         <div className="mx-auto flex w-full max-w-3xl flex-col gap-2">
           <p className="min-h-5 text-center text-sm font-bold text-danger" role="alert">{error}</p>
           {isHost ? (
@@ -111,7 +112,7 @@ export function Lobby({ room }: { room: RoomView }) {
               </button>
             </div>
           ) : (
-            <p className="rounded-2xl bg-panel2 py-4 text-center font-black uppercase italic text-ink/80" aria-live="polite">Aguardando o anfitrião iniciar…</p>
+            <p className="panel py-4 text-center font-display text-2xl uppercase text-ink/80" aria-live="polite">Aguardando o anfitrião iniciar…</p>
           )}
         </div>
       </div>

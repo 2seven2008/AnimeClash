@@ -5,6 +5,7 @@ import { api, ApiError } from '@/lib/api';
 import { errorMessage } from '@/lib/labels';
 import { useGame } from '@/stores/game';
 import { HowToPlay } from './HowToPlay';
+import { SettingsButton } from './Settings';
 import { Icon } from './ui/Icon';
 import { Sheet } from './ui/Sheet';
 
@@ -32,11 +33,11 @@ export function GuestStart({ invite }: { invite: string | null }) {
       <motion.form onSubmit={play} className="flex flex-col gap-4 short:gap-2.5" aria-label="Jogar como convidado"
         initial={reduce ? false : { opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
         {invite && (
-          <p className="rounded-2xl border border-marker/50 bg-marker/10 px-4 py-3 text-center text-sm font-bold">
-            Você foi convidado para a sala <span className="font-black tracking-widest text-marker">{invite}</span>!
+          <p className="border-[3px] border-ink bg-marker px-4 py-3 text-center text-sm font-bold text-black">
+            Você foi convidado para a sala <span className="font-black tracking-widest">{invite}</span>!
           </p>
         )}
-        <label htmlFor="nick" className="text-center text-lg font-black uppercase italic short:text-base">Qual é o seu apelido?</label>
+        <label htmlFor="nick" className="text-center font-display text-3xl uppercase short:text-2xl">Qual é o seu apelido?</label>
         <div className="flex gap-2">
           <input id="nick" className="field h-14 text-center text-xl font-black" required minLength={3} maxLength={20} pattern="[\w\-]+" autoComplete="nickname"
             placeholder="ex.: Ninja123" value={nick} onChange={(e) => setNick(e.target.value.replace(/[^\w-]/g, ''))} />
@@ -47,7 +48,10 @@ export function GuestStart({ invite }: { invite: string | null }) {
           <Icon name="play" filled className="h-8 w-8 sm:h-10 sm:w-10" />{busy ? '…' : invite ? 'Entrar' : 'Jogar'}
         </button>
         <p className="text-center text-xs text-ink/60">Sem e-mail, sem senha. Seu histórico fica salvo neste navegador.</p>
-        <button type="button" onClick={() => setSheet('help')} className="btn-game g-dark h-14 px-2 text-xs"><Icon name="help" className="h-5 w-5" />Como jogar</button>
+        <div className="flex gap-3">
+          <button type="button" onClick={() => setSheet('help')} className="btn-game g-dark h-14 flex-1 px-2 text-lg"><Icon name="help" className="h-5 w-5" />Como jogar</button>
+          <SettingsButton className="h-14 w-14" />
+        </div>
       </motion.form>
 
       <Sheet open={sheet === 'help'} onClose={() => setSheet(null)} title="Como jogar"><HowToPlay /></Sheet>

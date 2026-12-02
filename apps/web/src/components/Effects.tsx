@@ -27,7 +27,7 @@ export function BigCountdown({ msLeft }: { msLeft: number }) {
           {label}
         </motion.span>
       </AnimatePresence>
-      <p className="text-outline absolute bottom-[18%] text-sm font-black uppercase tracking-[0.3em] text-ink/80 sm:text-base">Prepare-se</p>
+      <p className="text-outline absolute bottom-[18%] text-sm font-black uppercase tracking-[0.3em] text-white sm:text-base">Prepare-se</p>
     </div>
   );
 }

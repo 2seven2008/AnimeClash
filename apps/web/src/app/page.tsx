@@ -97,7 +97,7 @@ function Panel() {
   if (!hydrated)
     return (
       <div
-        className="h-80 animate-pulse rounded-3xl bg-white/5"
+        className="h-80 animate-pulse rounded-3xl bg-ink/5"
         aria-label="Carregando"
       />
     );
@@ -116,7 +116,7 @@ export default function Home() {
           <Logo />
         </motion.div>
 
-        <p className="text-outline max-w-md text-base font-extrabold uppercase leading-snug text-ink/90 sm:text-lg short:text-sm">
+        <p className="max-w-md text-base font-extrabold uppercase leading-snug text-ink/90 sm:text-lg short:text-sm">
           {texts.tagline}{" "}
           <span className="text-marker">{texts.taglineHighlight}</span>
         </p>
@@ -126,7 +126,7 @@ export default function Home() {
       <section className="mx-auto flex w-full max-w-md flex-col gap-5 short:gap-3">
         <Suspense
           fallback={
-            <div className="h-80 animate-pulse rounded-3xl bg-white/5" />
+            <div className="h-80 animate-pulse rounded-3xl bg-ink/5" />
           }>
           <Panel />
         </Suspense>

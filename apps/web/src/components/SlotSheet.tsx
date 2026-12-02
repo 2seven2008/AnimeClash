@@ -33,7 +33,7 @@ export function SlotSheet({ board, side, selected = null, canChoose = false, onS
           <span
             aria-hidden
             className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-2xl font-black transition sm:h-12 sm:w-12 xl:h-14 xl:w-14 xl:text-3xl short:h-9 short:w-9 short:text-lg ${
-              placed ? `rarity-${placed.rarity} text-white` : isSel ? 'bg-marker text-table shadow-[0_0_22px_rgb(var(--accent-rgb)/.6)]' : 'bg-slot text-table'
+              placed ? `rarity-${placed.rarity} text-white` : isSel ? 'bg-marker text-black shadow-[0_0_22px_rgb(var(--accent-rgb)/.6)]' : 'bg-slot text-black'
             } ${clickable && !isSel ? 'group-hover:bg-white group-hover:shadow-[0_0_18px_rgba(255,255,255,.35)]' : ''}`}
             style={placed ? { background: 'var(--rc)' } : undefined}
           >

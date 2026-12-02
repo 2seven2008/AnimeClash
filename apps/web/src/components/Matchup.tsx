@@ -13,7 +13,7 @@ export function Matchup({ players, meId, msLeft }: { players: PlayerView[]; meId
   const secs = Math.max(0, Math.ceil(msLeft / 1000));
   return (
     <main className="mx-auto flex min-h-dvh max-w-6xl flex-col items-center justify-center gap-6 px-3 py-6 short:gap-3 sm:gap-10" aria-live="polite">
-      <motion.h1 className="text-outline text-center text-3xl font-black italic uppercase sm:text-5xl short:text-2xl"
+      <motion.h1 className="text-center font-display text-5xl uppercase sm:text-7xl short:text-4xl"
         initial={reduce ? false : { y: -30, opacity: 0 }} animate={{ y: 0, opacity: 1 }}>
         Partida <span className="text-marker">encontrada!</span>
       </motion.h1>
@@ -29,12 +29,12 @@ export function Matchup({ players, meId, msLeft }: { players: PlayerView[]; meId
               </motion.li>
             )}
             <motion.li
-              className={`flex aspect-square w-28 flex-col items-center justify-center gap-2 rounded-2xl border-2 bg-black/70 p-2 sm:w-44 short:w-24 ${p.id === meId ? 'border-marker shadow-[0_0_30px_rgb(var(--accent-rgb)/.35)]' : 'border-white/20'}`}
+              className={`flex aspect-square w-28 flex-col items-center justify-center gap-2 border-[3px] border-ink p-2 sm:w-44 short:w-24 ${p.id === meId ? 'bg-[var(--sheet-me)] shadow-[5px_5px_0_var(--red)]' : 'bg-panel shadow-[5px_5px_0_rgb(var(--line-rgb))]'}`}
               initial={reduce ? false : { opacity: 0, x: i % 2 ? 80 : -80, scale: 0.7 }} animate={{ opacity: 1, x: 0, scale: 1 }}
               transition={{ type: 'spring', stiffness: 220, damping: 16, delay: i * 0.12 }}>
               <Avatar name={p.nickname} size={56} muted={!p.connected} />
               <span className="w-full truncate text-center text-xs font-black sm:text-base" title={p.nickname}>@{p.nickname}</span>
-              {p.id === meId && <span className="rounded-md bg-marker px-1.5 py-0.5 text-[10px] font-black uppercase text-table">você</span>}
+              {p.id === meId && <span className="rounded-md bg-marker px-1.5 py-0.5 text-[10px] font-black uppercase text-black">você</span>}
             </motion.li>
           </Fragment>
         ))}

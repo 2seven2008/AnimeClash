@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { AdminPanel } from "@/components/admin/AdminPanel";
 import { Logo } from "@/components/Logo";
+import { SettingsButton } from "@/components/Settings";
 import { api, ApiError } from "@/lib/api";
 import { errorMessage } from "@/lib/labels";
 import { useGame } from "@/stores/game";
@@ -57,7 +58,7 @@ export default function AdminPage() {
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <Logo size="sm" />
-          <span className="rounded-md bg-marker px-2 py-0.5 text-xs font-black uppercase text-table">
+          <span className="rounded-md bg-marker px-2 py-0.5 text-xs font-black uppercase text-black">
             Admin
           </span>
         </div>
@@ -73,6 +74,7 @@ export default function AdminPage() {
           <Link href="/" className="btn-ghost px-3 py-1.5 text-xs">
             Voltar ao jogo
           </Link>
+          <SettingsButton />
         </div>
       </header>
 

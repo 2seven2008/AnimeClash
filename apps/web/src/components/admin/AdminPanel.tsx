@@ -9,7 +9,7 @@ import { EffectsPreview } from './EffectsPreview';
 
 type Tab = 'effects' | 'theme' | 'game' | 'characters';
 const STATUS_LABEL: Record<CharacterStatus, string> = { draft: 'Rascunho', review: 'Em revisão', approved: 'Aprovado' };
-const STATUS_COLOR: Record<CharacterStatus, string> = { draft: 'bg-white/15 text-ink', review: 'bg-rarity-lendario text-table', approved: 'bg-rarity-incomum text-table' };
+const STATUS_COLOR: Record<CharacterStatus, string> = { draft: 'bg-ink/15 text-ink', review: 'bg-rarity-lendario text-black', approved: 'bg-rarity-incomum text-black' };
 
 const errText = (e: unknown) => (e instanceof ApiError ? e.detail ?? errorMessage(e.code) : errorMessage('UNKNOWN'));
 
@@ -19,10 +19,10 @@ const errText = (e: unknown) => (e instanceof ApiError ? e.detail ?? errorMessag
 // ---------------------------------------------------------------------------------------------
 function Toggle({ label, hint, checked, onChange }: { label: string; hint?: string; checked: boolean; onChange: (v: boolean) => void }) {
   return (
-    <label className="flex cursor-pointer items-start justify-between gap-4 rounded-xl bg-white/5 p-3">
+    <label className="flex cursor-pointer items-start justify-between gap-4 rounded-xl bg-ink/5 p-3">
       <span><span className="block font-bold">{label}</span>{hint && <span className="block text-xs text-ink/60">{hint}</span>}</span>
       <input type="checkbox" className="peer sr-only" checked={checked} onChange={(e) => onChange(e.target.checked)} />
-      <span aria-hidden className={`relative mt-1 h-6 w-11 shrink-0 rounded-full transition ${checked ? 'bg-marker' : 'bg-white/20'} peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-marker`}>
+      <span aria-hidden className={`relative mt-1 h-6 w-11 shrink-0 rounded-full transition ${checked ? 'bg-marker' : 'bg-ink/20'} peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-marker`}>
         <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${checked ? 'left-[22px]' : 'left-0.5'}`} />
       </span>
     </label>
@@ -31,7 +31,7 @@ function Toggle({ label, hint, checked, onChange }: { label: string; hint?: stri
 
 function Range({ label, hint, value, min, max, step = 1, unit, onChange }: { label: string; hint?: string; value: number; min: number; max: number; step?: number; unit: string; onChange: (v: number) => void }) {
   return (
-    <label className="flex flex-col gap-2 rounded-xl bg-white/5 p-3">
+    <label className="flex flex-col gap-2 rounded-xl bg-ink/5 p-3">
       <span className="flex items-baseline justify-between gap-3"><span className="font-bold">{label}</span><span className="font-black tabular-nums text-marker">{value}{unit}</span></span>
       {hint && <span className="-mt-1 text-xs text-ink/60">{hint}</span>}
       <input type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} className="accent-[var(--accent)]" />
@@ -83,7 +83,7 @@ function EffectsTab({ config, onSaved }: { config: AdminConfig; onSaved: (c: Adm
         <h3 className="mt-3 text-sm font-black uppercase tracking-widest text-ink/60">Efeito por raridade</h3>
         <Toggle label="Efeitos de raridade" hint="Desligado: nenhuma raridade tem efeito." checked={fx.containerEnabled} onChange={(v) => set('containerEnabled', v)} />
         {fx.containerEnabled && <>
-          <div className="flex flex-col gap-2 rounded-xl bg-white/5 p-3">
+          <div className="flex flex-col gap-2 rounded-xl bg-ink/5 p-3">
             <span className="text-xs text-ink/60">Brilho: raios atrás da carta. Container: clarão, partículas, faixa e tempo extra.</span>
             {RARITIES.map((r) => (
               <label key={r} className={`rarity-${r} flex items-center justify-between gap-3 text-sm font-bold`}>
@@ -118,7 +118,7 @@ function EffectsTab({ config, onSaved }: { config: AdminConfig; onSaved: (c: Adm
         </div>
         {run > 0
           ? <EffectsPreview key={run} fx={fx} pool={showcase} rarity={previewRarity} runId={run} />
-          : <div className="flex min-h-[26rem] items-center justify-center rounded-2xl border border-dashed border-white/15 text-center text-sm text-ink/60">Ajuste os efeitos e clique em <b className="mx-1 text-ink">Testar</b> para ver a sequência da 1ª rodada.</div>}
+          : <div className="flex min-h-[26rem] items-center justify-center rounded-2xl border border-dashed border-ink/15 text-center text-sm text-ink/60">Ajuste os efeitos e clique em <b className="mx-1 text-ink">Testar</b> para ver a sequência da 1ª rodada.</div>}
       </div>
     </div>
   );
@@ -128,7 +128,7 @@ function EffectsTab({ config, onSaved }: { config: AdminConfig; onSaved: (c: Adm
 // Aba: Aparência (cores, nomes e textos)
 // ---------------------------------------------------------------------------------------------
 function Color({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
-  return <input type="color" aria-label={label} className="h-9 w-12 shrink-0 cursor-pointer rounded-lg border border-white/20 bg-transparent" value={value} onChange={(e) => onChange(e.target.value)} />;
+  return <input type="color" aria-label={label} className="h-9 w-12 shrink-0 cursor-pointer rounded-lg border border-ink/20 bg-transparent" value={value} onChange={(e) => onChange(e.target.value)} />;
 }
 
 function ThemeTab({ config, onSaved }: { config: AdminConfig; onSaved: (c: AdminConfig) => void }) {
@@ -151,7 +151,7 @@ function ThemeTab({ config, onSaved }: { config: AdminConfig; onSaved: (c: Admin
     <div className="grid gap-8 lg:grid-cols-2">
       <section className="flex flex-col gap-2">
         <h3 className="text-sm font-black uppercase tracking-widest text-ink/60">Cor de destaque</h3>
-        <label className="flex items-center gap-3 rounded-xl bg-white/5 p-3 font-bold">
+        <label className="flex items-center gap-3 rounded-xl bg-ink/5 p-3 font-bold">
           <Color label="Cor de destaque" value={t.accent} onChange={(v) => upd({ ...t, accent: v })} />
           Botões, VS, marcações <span className="ml-auto h-6 w-16 rounded-md" style={{ background: t.accent }} />
         </label>
@@ -163,7 +163,7 @@ function ThemeTab({ config, onSaved }: { config: AdminConfig; onSaved: (c: Admin
           const setR = (patch: Partial<typeof rt>) => upd({ ...t, rarities: { ...t.rarities, [r]: { ...rt, ...patch } } });
           const [gMin, gMax] = L.gradientColors;
           return (
-            <div key={r} className="flex items-start gap-3 rounded-xl bg-white/5 p-3">
+            <div key={r} className="flex items-start gap-3 rounded-xl bg-ink/5 p-3">
               <div className="flex flex-1 flex-col gap-2">
                 <div className="flex items-center gap-3">
                   <Color label={`Cor de ${rt.label}`} value={rt.color} onChange={(v) => setR({ color: v })} />
@@ -193,7 +193,7 @@ function ThemeTab({ config, onSaved }: { config: AdminConfig; onSaved: (c: Admin
       <section className="flex flex-col gap-2">
         <h3 className="text-sm font-black uppercase tracking-widest text-ink/60">Atributos</h3>
         {ATTRIBUTES.map((a) => (
-          <div key={a} className="flex flex-col gap-2 rounded-xl bg-white/5 p-3">
+          <div key={a} className="flex flex-col gap-2 rounded-xl bg-ink/5 p-3">
             <div className="flex items-center gap-3">
               <Color label={`Cor de ${t.attributes[a].label}`} value={t.attributes[a].color} onChange={(v) => upd({ ...t, attributes: { ...t.attributes, [a]: { ...t.attributes[a], color: v } } })} />
               <input className="field py-2 font-black uppercase" required maxLength={L.label} aria-label={`Nome do atributo ${a}`} value={t.attributes[a].label} style={{ color: t.attributes[a].color }}
@@ -244,7 +244,7 @@ function GameTab({ config, onSaved }: { config: AdminConfig; onSaved: (c: AdminC
         <p className="mb-3 text-xs text-ink/60">Pesos inteiros; a porcentagem é calculada sobre a soma. 0 tira a raridade do sorteio.</p>
         <div className="flex flex-col gap-2">
           {RARITIES.map((r) => (
-            <label key={r} className={`rarity-${r} flex items-center gap-3 rounded-xl bg-white/5 p-3`}>
+            <label key={r} className={`rarity-${r} flex items-center gap-3 rounded-xl bg-ink/5 p-3`}>
               <span className="h-4 w-4 shrink-0 rounded-full" style={{ background: 'var(--rc)' }} />
               <span className="w-24 font-bold">{RARITY_LABEL[r]}</span>
               <input type="number" min={0} step={1} className="field w-28 py-2" value={weights[r]} onChange={(e) => setWeights({ ...weights, [r]: Math.max(0, Math.floor(Number(e.target.value) || 0)) })} />
@@ -258,7 +258,7 @@ function GameTab({ config, onSaved }: { config: AdminConfig; onSaved: (c: AdminC
         <p className="mb-3 text-xs text-ink/60">Média mínima para cada rank. O E precisa começar em 0.</p>
         <div className="flex flex-col gap-2">
           {[...ranks].reverse().map((t) => (
-            <label key={t.rank} className="flex items-center gap-3 rounded-xl bg-white/5 p-3">
+            <label key={t.rank} className="flex items-center gap-3 rounded-xl bg-ink/5 p-3">
               <span className="w-10 text-2xl font-black italic">{t.rank}</span>
               <span className="text-sm text-ink/60">a partir de</span>
               <input type="number" min={0} max={100} className="field w-24 py-2" value={t.min}
@@ -386,14 +386,14 @@ function CharactersTab() {
       </div>
       {err && <Notice>{err}</Notice>}
       {!list ? <p className="text-sm text-ink/60">Carregando…</p> : (
-        <div className="overflow-x-auto rounded-2xl border border-white/10">
+        <div className="overflow-x-auto rounded-2xl border border-ink/10">
           <table className="w-full min-w-[52rem] text-left text-sm">
-            <thead className="bg-white/5 text-xs uppercase tracking-wider text-ink/60">
+            <thead className="bg-ink/5 text-xs uppercase tracking-wider text-ink/60">
               <tr><th className="p-3">Personagem</th><th className="p-3">Raridade</th><th className="p-3">Status</th>{ATTRIBUTES.map((a) => <th key={a} className="p-3 text-center">{ATTR_LABEL[a].slice(0, 3)}</th>)}<th className="p-3 text-right">Ações</th></tr>
             </thead>
             <tbody>
               {shown.map((c) => (
-                <tr key={c._id} className="border-t border-white/5 hover:bg-white/5">
+                <tr key={c._id} className="border-t border-ink/5 hover:bg-ink/5">
                   <td className="p-3"><span className="block font-bold">{c.name}</span><span className="text-xs text-ink/60">{c.anime} · v{c.version}</span></td>
                   <td className={`rarity-${c.rarity} p-3 font-bold`} style={{ color: 'var(--rc)' }}>{RARITY_LABEL[c.rarity]}</td>
                   <td className="p-3"><span className={`rounded-md px-2 py-0.5 text-xs font-black ${STATUS_COLOR[c.status]}`}>{STATUS_LABEL[c.status]}</span></td>
@@ -401,9 +401,9 @@ function CharactersTab() {
                   <td className="p-3">
                     <span className="flex justify-end gap-1.5">
                       {c.status !== 'approved'
-                        ? <button className="rounded-lg bg-rarity-incomum px-2 py-1 text-xs font-black text-table" onClick={() => quickStatus(c, 'approved')}>Aprovar</button>
-                        : <button className="rounded-lg bg-white/10 px-2 py-1 text-xs font-bold" onClick={() => quickStatus(c, 'review')} title="Tira do sorteio até revisar">Pausar</button>}
-                      <button className="rounded-lg bg-white/10 px-2 py-1 text-xs font-bold" onClick={() => setEditing(c)}>Editar</button>
+                        ? <button className="rounded-lg bg-rarity-incomum px-2 py-1 text-xs font-black text-black" onClick={() => quickStatus(c, 'approved')}>Aprovar</button>
+                        : <button className="rounded-lg bg-ink/10 px-2 py-1 text-xs font-bold" onClick={() => quickStatus(c, 'review')} title="Tira do sorteio até revisar">Pausar</button>}
+                      <button className="rounded-lg bg-ink/10 px-2 py-1 text-xs font-bold" onClick={() => setEditing(c)}>Editar</button>
                       <button className="rounded-lg bg-danger/80 px-2 py-1 text-xs font-bold text-white" onClick={() => remove(c)}>Excluir</button>
                     </span>
                   </td>
@@ -434,7 +434,7 @@ export function AdminPanel() {
       <div role="tablist" aria-label="Seções do painel" className="flex flex-wrap gap-2">
         {tabs.map((t) => (
           <button key={t.id} role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)}
-            className={`rounded-xl px-4 py-2 text-sm font-black uppercase tracking-wide ${tab === t.id ? 'bg-marker text-table' : 'bg-white/10 text-ink hover:bg-white/15'}`}>{t.label}</button>
+            className={`rounded-xl px-4 py-2 text-sm font-black uppercase tracking-wide ${tab === t.id ? 'bg-marker text-black' : 'bg-ink/10 text-ink hover:bg-ink/15'}`}>{t.label}</button>
         ))}
       </div>
       {err && <Notice>{err}</Notice>}

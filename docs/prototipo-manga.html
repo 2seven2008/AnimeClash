@@ -1,0 +1,421 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Anime Clash — Mangá (todos os jogadores)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bangers&family=Inter:wght@600;800;900&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+button{font:inherit;color:inherit}
+body{min-height:100vh;color:#111;font-family:Inter,system-ui,sans-serif;background:radial-gradient(#00000022 1px,transparent 1.5px) 0 0/7px 7px,#f2ede3}
+.B{font-family:Bangers,Impact,sans-serif;font-weight:400;letter-spacing:1px}
+
+/* ---------- barra de teste (fora do jogo) ---------- */
+.chrome{position:sticky;top:0;z-index:60;display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 12px;background:#111;color:#ddd;font-size:13px}
+.chrome b{color:#fff;margin-right:6px}
+.chrome .sp{flex:1}
+.chrome button,.chrome select{font:600 13px Inter,sans-serif;color:#ddd;background:#222;border:1px solid #ffffff22;border-radius:6px;padding:6px 10px;cursor:pointer}
+.chrome label{display:flex;align-items:center;gap:6px}
+.chrome input[type=range]{width:80px}
+.sfx{display:none;flex-wrap:wrap;gap:6px;padding:8px 12px;background:#1a1a1a}
+.sfx.open{display:flex}
+.sfx button{font:600 12px Inter,sans-serif;color:#ddd;background:#2a2a2a;border:1px solid #ffffff22;border-radius:999px;padding:5px 11px;cursor:pointer}
+#hint{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);z-index:70;background:#111;color:#fff;font-weight:800;font-size:13px;padding:10px 16px;border-radius:999px;pointer-events:none;transition:opacity .3s}
+
+/* ---------- página ---------- */
+.page{max-width:1200px;margin:0 auto;padding:24px 18px 48px}
+
+/* painel principal (o retângulo grande do esboço) */
+.stage{position:relative;background:repeating-conic-gradient(from 0deg at 50% 46%,#fff 0 3deg,#00000012 3deg 4deg),#fff;border:5px solid #111;box-shadow:8px 8px 0 #111;min-height:500px;padding:26px 26px 96px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:20px}
+.tag{position:absolute;top:-5px;left:-5px;background:#111;color:#fff;padding:6px 18px 4px;font-size:28px}
+.tag small{font-size:18px;color:#aaa}
+.burst{position:absolute;top:14px;right:18px;width:112px;height:112px;display:grid;place-items:center;background:#111;clip-path:polygon(50% 0%,61% 20%,82% 9%,79% 32%,100% 38%,84% 55%,96% 76%,73% 77%,66% 100%,50% 84%,34% 100%,27% 77%,4% 76%,16% 55%,0% 38%,21% 32%,18% 9%,39% 20%)}
+.burst b{font-size:48px;color:#fff}
+.urgent .burst{background:#e2231a;animation:shake .3s infinite}
+.narr{justify-self:start;align-self:start;margin-top:48px;max-width:250px;background:#fff;border:3px solid #111;padding:12px 14px;font:800 15px/1.35 Inter,sans-serif;box-shadow:4px 4px 0 #111}
+.narr em{font-style:normal;color:#e2231a}
+.center{position:relative;display:flex;flex-direction:column;align-items:center}
+.center .tilt{transform:rotate(-2deg)}
+.fx{position:absolute;right:-70px;top:-10px;font-size:64px;color:#e2231a;-webkit-text-stroke:3px #111;text-shadow:4px 4px 0 #111;transform:rotate(12deg);z-index:4;pointer-events:none;white-space:nowrap}
+.fx.in{animation:fxin .45s cubic-bezier(.2,.9,.3,1.5)}
+@keyframes fxin{from{transform:rotate(12deg) scale(2.4);opacity:0}}
+.go{justify-self:end;align-self:end;margin-bottom:10px;position:relative;font-size:32px;padding:14px 40px;background:#fff;border:4px solid #111;border-radius:50%/50%;box-shadow:6px 6px 0 #111;cursor:pointer;transition:transform .1s,box-shadow .1s}
+.go::after{content:'';position:absolute;left:30px;bottom:-20px;border:10px solid transparent;border-top:20px solid #111;border-bottom:0}
+.go:not(:disabled){background:#ffd400}
+.go:not(:disabled):hover{transform:rotate(-2deg) scale(1.04)}
+.go:not(:disabled):active{transform:translate(4px,4px);box-shadow:2px 2px 0 #111}
+.go:disabled{color:#999;cursor:not-allowed}
+
+/* resultado no painel */
+.res{grid-column:1/-1;display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center}
+.res h1{font-size:clamp(64px,12vw,130px);line-height:1;color:#e2231a;-webkit-text-stroke:4px #111;text-shadow:7px 7px 0 #111;transform:rotate(-4deg)}
+.res h1.lose{color:#fff}
+.res p{font:800 16px Inter,sans-serif}
+
+/* ---------- carta ---------- */
+.card{position:relative;width:var(--cw,240px);aspect-ratio:5/7;display:flex;flex-direction:column;overflow:hidden;flex-shrink:0;border:4px solid #111;background:#fff}
+.card .art{flex:1;position:relative;overflow:hidden;background:radial-gradient(circle at 50% 28%,hsl(var(--h) 85% 68%),hsl(calc(var(--h) + 50) 65% 22%) 78%);filter:grayscale(1) contrast(1.35)}
+.card .art::before{content:'';position:absolute;inset:0;z-index:1;background:radial-gradient(#00000055 1px,transparent 1.6px) 0 0/5px 5px}
+.card.r4 .art,.card.r5 .art{filter:saturate(1.3)}
+.card.r4 .art::after,.card.r5 .art::after{content:'';position:absolute;inset:0;z-index:2;background:linear-gradient(115deg,transparent 35%,#ffffff80 50%,transparent 65%);background-size:300% 100%;animation:shine 2.4s linear infinite}
+.card .art svg{position:absolute;left:12%;bottom:0;width:76%;fill:#00000090}
+.card .nm{font-size:26px;padding:6px 10px;border-top:4px solid #111;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .rb{position:absolute;top:10px;right:10px;z-index:3;width:60px;height:60px;border-radius:50%;border:3px solid #e2231a;color:#e2231a;display:grid;place-items:center;text-align:center;font:900 9.5px Inter,sans-serif;text-transform:uppercase;transform:rotate(-14deg);background:#ffffffd8}
+.card.back .art,.card.rolling .art{background:#111;filter:none;display:grid;place-items:center}
+.card.rolling .art{animation:flick .25s steps(2) infinite}
+.card .q{color:#fff;font-size:90px;position:relative;z-index:2}
+.card.pop{animation:pop .6s cubic-bezier(.2,.9,.3,1.25)}
+/* mini carta dos jogadores */
+.card.mini{--cw:74px;border-width:3px}
+.card.mini .nm{display:none}
+.card.mini .rb{width:auto;height:auto;top:auto;bottom:0;left:0;right:0;border:0;border-top:3px solid #111;border-radius:0;transform:none;background:var(--rc);color:#111;font-size:8px;padding:2px 0}
+.card.mini .q{font-size:36px}
+@keyframes pop{0%{transform:scale(.7) rotateY(80deg);filter:brightness(2.5)}60%{transform:scale(1.05)}100%{transform:none;filter:none}}
+@keyframes shine{from{background-position:150% 0}to{background-position:-150% 0}}
+@keyframes flick{50%{background:#333}}
+@keyframes shake{0%,100%{transform:rotate(0)}25%{transform:rotate(-6deg) scale(1.05)}75%{transform:rotate(6deg) scale(1.05)}}
+
+/* ---------- jogadores (as 4 caixas de baixo) ---------- */
+.players{position:relative;z-index:5;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:-64px;padding:0 10px}
+.pl{position:relative;background:#fff;border:4px solid #111;box-shadow:6px 6px 0 #111;padding:30px 12px 12px;display:flex;flex-direction:column;gap:10px}
+.pl:nth-child(odd){transform:rotate(-.6deg)}.pl:nth-child(even){transform:rotate(.6deg)}
+.pl.me{background:radial-gradient(#00000018 1px,transparent 1.5px) 0 0/5px 5px,#fffbe0;border-color:#111;box-shadow:6px 6px 0 #e2231a}
+.pl-cap{position:absolute;top:-4px;left:-4px;right:-4px;display:flex;align-items:center;gap:8px;background:#111;color:#fff;padding:4px 10px 2px;font-size:20px}
+.pl-cap em{font:900 10px Inter,sans-serif;font-style:normal;text-transform:uppercase;background:#ffd400;color:#111;padding:2px 6px}
+.pl-top{display:flex;gap:10px;align-items:center;min-height:104px}
+.pl-info{min-width:0;display:flex;flex-direction:column;gap:2px}
+.pl-info .lbl{font:900 10px Inter,sans-serif;letter-spacing:.12em;color:#888}
+.pl-info b{font-size:22px;line-height:1.05;overflow-wrap:anywhere}
+.pl-info i{font:900 10px Inter,sans-serif;font-style:normal;text-transform:uppercase;letter-spacing:.06em}
+.st{align-self:flex-start;margin-top:4px;position:relative;border:2px solid #111;border-radius:50%/50%;padding:3px 10px;font:800 11px Inter,sans-serif;background:#fff}
+.st.ok{background:#111;color:#fff}
+.pl-slots{list-style:none;display:flex;flex-direction:column;gap:5px}
+.row{width:100%;display:flex;align-items:center;gap:8px;border:2px solid #111;background:#fff;padding:5px 8px;text-align:left;min-height:34px}
+.row .l{font-size:17px;width:92px;flex-shrink:0}
+.row .v{flex:1;min-width:0;font:800 12px Inter,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#bbb}
+.row.filled .v{color:#111}
+.row .v i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--rc);border:1.5px solid #111;margin-right:5px;vertical-align:0}
+.row .n{font-size:22px;color:#e2231a;-webkit-text-stroke:1px #111;min-width:28px;text-align:right}
+.row .n.hid{color:#ccc;-webkit-text-stroke:0}
+.row .n.pop{animation:pop .4s}
+button.row{cursor:pointer;transition:transform .1s,box-shadow .1s}
+button.row:hover:not(:disabled){transform:translate(-2px,-2px);box-shadow:3px 3px 0 #111}
+button.row:disabled{cursor:default}
+button.row.sel{background:#111;color:#fff;box-shadow:3px 3px 0 #e2231a}
+button.row.sel .v{color:#ffd400}
+.row.new{animation:ink .7s}
+@keyframes ink{0%{background:#111;color:#fff;transform:scale(1.06)}100%{background:#fff}}
+.rank{position:absolute;right:-12px;top:-22px;z-index:3;width:66px;height:66px;border-radius:50%;border:4px solid #e2231a;color:#e2231a;background:#fff;display:grid;place-items:center;font-size:30px;transform:rotate(-14deg);animation:stamp .35s cubic-bezier(.2,.9,.3,1.4)}
+.rank.first{background:#e2231a;color:#fff}
+@keyframes stamp{from{transform:rotate(-14deg) scale(2.5);opacity:0}}
+.avg{font:900 12px Inter,sans-serif;text-align:right}
+.avg b{font-family:Bangers,Impact,sans-serif;font-weight:400;font-size:26px;color:#e2231a;-webkit-text-stroke:1px #111;margin-left:6px}
+
+@media (max-width:980px){
+  .stage{grid-template-columns:1fr;justify-items:center;padding:70px 16px 90px;min-height:0}
+  .narr{justify-self:center;margin-top:0;max-width:none;text-align:center}
+  .go{justify-self:center;align-self:auto}
+  .burst{width:84px;height:84px;top:8px;right:10px}.burst b{font-size:34px}
+  .card{--cw:min(56vw,220px)}
+  .fx{right:-20px;font-size:44px}
+  .players{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:-50px;padding:0}
+}
+@media (max-width:520px){.players{grid-template-columns:1fr}.pl{transform:none!important}}
+</style>
+</head>
+<body>
+
+<div class="chrome">
+  <b>Anime Clash · Mangá</b>
+  <label>Próximo sorteio <select id="force"></select></label>
+  <label><input type="checkbox" id="pause"> Pausar tempo</label>
+  <span class="sp"></span>
+  <button id="sfxBtn">🎧 Testar sons</button>
+  <button id="mute">🔊</button>
+  <input type="range" id="vol" min="0" max="1" step="0.05" value="0.6" aria-label="Volume">
+  <button id="restart">↺ Reiniciar</button>
+</div>
+<div class="sfx" id="sfx"></div>
+<div id="hint">🔊 Clique em qualquer lugar para ligar o som</div>
+<main class="page" id="app"></main>
+
+<script>
+/* ================= dados ================= */
+const ATTRS = [
+  { k: 'forca', l: 'Força' }, { k: 'velocidade', l: 'Velocidade' }, { k: 'resistencia', l: 'Resistência' },
+  { k: 'inteligencia', l: 'Inteligência' }, { k: 'habilidade', l: 'Habilidade' },
+];
+const RAR = [
+  { l: 'Comum', c: '#9AA1B2', w: 40 }, { l: 'Incomum', c: '#2FD17F', w: 25 }, { l: 'Raro', c: '#3D8BFF', w: 17 },
+  { l: 'Épico', c: '#B266FF', w: 10 }, { l: 'Lendário', c: '#FFB020', w: 6 }, { l: 'Mítico', c: '#FF3D5A', w: 2 },
+];
+const NAMES = ['Kaito Ren','Akane Hoshi','Ryuji Kurogane','Sora Mikazuki','Yuna Shiraki','Daigo Tetsu','Mei Aoba','Haru Kagerou','Rin Tsukishiro','Goro Banjo','Nao Fujimura','Kenji Arashi','Hikari Mizu','Tora Okami','Saya Kuroba'];
+const FX = ['', 'BAM!', 'DON!', 'ZAAN!', 'DOGOOO!!', 'GOGOGO!!'];
+const R = (a, b) => a + Math.random() * (b - a);
+const pick = (a) => a[Math.floor(Math.random() * a.length)];
+const A = (k) => ATTRS.find((a) => a.k === k);
+function rollChar(force) {
+  let r = 0;
+  if (force != null) r = force;
+  else { let x = Math.random() * 100; for (; r < RAR.length - 1; r++) { x -= RAR[r].w; if (x < 0) break; } }
+  const stats = {};
+  ATTRS.forEach((a) => (stats[a.k] = Math.max(1, Math.min(100, Math.round(25 + r * 9 + R(0, 45))))));
+  return { name: pick(NAMES), hue: Math.floor(R(0, 360)), r, stats };
+}
+
+/* ================= áudio (sintetizado) ================= */
+let AC, MASTER, VOL = 0.6, MUTED = false, unlocked = false, NB;
+function ac() {
+  if (!AC) { AC = new (window.AudioContext || window.webkitAudioContext)(); MASTER = AC.createGain(); MASTER.connect(AC.createDynamicsCompressor()).connect(AC.destination); setVol(); }
+  if (AC.state === 'suspended') AC.resume();
+  return AC;
+}
+function setVol() { if (MASTER) MASTER.gain.value = MUTED ? 0 : VOL; }
+function o({ type = 'sine', f = 440, f2, dur = 0.12, vol = 0.2, at = 0, a = 0.004 } = {}) {
+  const c = ac(), t = c.currentTime + at + 0.005, os = c.createOscillator(), g = c.createGain();
+  os.type = type; os.frequency.setValueAtTime(f, t);
+  if (f2) os.frequency.exponentialRampToValueAtTime(f2, t + dur);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  os.connect(g).connect(MASTER); os.start(t); os.stop(t + dur + 0.05);
+}
+function n({ dur = 0.1, vol = 0.2, at = 0, f = 1200, f2, type = 'bandpass', q = 1, a = 0.004 } = {}) {
+  const c = ac();
+  if (!NB) { NB = c.createBuffer(1, c.sampleRate, c.sampleRate); const d = NB.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+  const t = c.currentTime + at + 0.005, s = c.createBufferSource(), fl = c.createBiquadFilter(), g = c.createGain();
+  s.buffer = NB; s.loop = true; fl.type = type; fl.frequency.setValueAtTime(f, t);
+  if (f2) fl.frequency.exponentialRampToValueAtTime(f2, t + dur);
+  fl.Q.value = q;
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  s.connect(fl).connect(g).connect(MASTER); s.start(t); s.stop(t + dur + 0.05);
+}
+const M = (m) => 440 * 2 ** ((m - 69) / 12);
+const taiko = (at = 0) => { o({ f: 165, f2: 45, dur: 0.4, vol: 0.55, at }); n({ type: 'lowpass', f: 500, dur: 0.06, vol: 0.3, at }); };
+const SFX = {
+  hover: () => n({ type: 'highpass', f: 4000, dur: 0.03, vol: 0.05 }),
+  select: () => n({ type: 'bandpass', f: 900, f2: 4500, dur: 0.14, vol: 0.25, q: 0.8, a: 0.02 }),
+  confirm: () => taiko(),
+  tick: () => n({ type: 'bandpass', f: 2800, dur: 0.025, vol: 0.12, q: 2 }),
+  reveal: (t) => {
+    n({ type: 'bandpass', f: 300, f2: 3500, dur: 0.32, vol: 0.3, q: 0.6, a: 0.2 });
+    const hits = t >= 5 ? 3 : t >= 3 ? 2 : 1;
+    for (let i = 0; i < hits; i++) taiko(0.3 + i * 0.16);
+    if (t >= 2) { const p = [64, 67, 69, 71, 74, 76, 79]; for (let i = 0; i < t + 1; i++) o({ type: 'sawtooth', f: M(p[i]), dur: 0.25, vol: 0.045, at: 0.4 + hits * 0.16 + i * 0.07, a: 0.002 }); }
+  },
+  urgent: () => { o({ f: 1250, dur: 0.04, vol: 0.18 }); o({ type: 'square', f: 625, dur: 0.02, vol: 0.04 }); },
+  timeout: () => { o({ f: 98, dur: 1.6, vol: 0.3, a: 0.01 }); o({ f: 147, dur: 1.2, vol: 0.14, a: 0.01 }); o({ f: 233, dur: 0.9, vol: 0.08, a: 0.01 }); n({ type: 'lowpass', f: 300, dur: 0.1, vol: 0.3 }); },
+  opp: () => { n({ type: 'bandpass', f: 1500, dur: 0.05, vol: 0.14 }); o({ f: 700, dur: 0.05, vol: 0.08 }); },
+  count: (i) => o({ f: 900 + i * 120, dur: 0.04, vol: 0.18 }),
+  stamp: () => { n({ type: 'lowpass', f: 700, dur: 0.08, vol: 0.4 }); o({ f: 120, f2: 60, dur: 0.15, vol: 0.3 }); },
+  win: () => { [0, 0.16, 0.32, 0.6].forEach((a) => taiko(a)); [64, 67, 69, 71, 76].forEach((m, i) => o({ type: 'sawtooth', f: M(m), dur: 0.3, vol: 0.045, at: 0.8 + i * 0.08 })); },
+  lose: () => { [76, 72, 69, 64].forEach((m, i) => o({ type: 'sawtooth', f: M(m), dur: 0.35, vol: 0.045, at: i * 0.22 })); o({ f: 98, dur: 1.4, vol: 0.25, at: 0.9 }); },
+};
+function snd(name, arg) { if (!unlocked || MUTED) return; try { SFX[name](arg); } catch (e) { console.warn(e); } }
+
+/* ================= estado ================= */
+const S = {
+  round: 1, total: 5, T: 15, t: 15, phase: 'idle', sel: null, anim: false, ri: -1, gen: 0, flash: null,
+  players: [{ name: 'você', me: true }, { name: 'Kuro' }, { name: 'Mika' }, { name: 'Tetsu' }],
+};
+const me = () => S.players[0];
+const app = document.getElementById('app');
+const forced = () => { const v = document.getElementById('force').value; return v === '' ? null : +v; };
+const avg = (p) => ATTRS.reduce((s, a) => s + (p.board[a.k]?.stats[a.k] || 0), 0) / 5;
+
+function newGame() {
+  S.gen++; S.round = 1; S.ri = -1;
+  S.players.forEach((p) => { p.board = {}; p.cur = null; p.placed = false; });
+  drawRound();
+}
+function drawRound() {
+  const g = ++S.gen;
+  S.phase = 'rolling'; S.sel = null;
+  S.players.forEach((p) => { p.cur = rollChar(p.me ? forced() : null); p.placed = false; });
+  render();
+  let i = 0;
+  const step = () => {
+    if (g !== S.gen) return;
+    document.querySelectorAll('[data-reel]').forEach((e) => (e.textContent = pick(NAMES)));
+    snd('tick');
+    if (++i < 16) setTimeout(step, 45 + i * i * 1.4); else reveal(g);
+  };
+  setTimeout(step, 60);
+}
+function reveal(g) {
+  S.phase = 'open'; S.t = S.T; S.anim = true;
+  render(); S.anim = false;
+  snd('reveal', me().cur.r);
+  if (me().cur.r >= 4) app.animate([{ transform: 'translate(0)' }, { transform: 'translate(-10px,4px)' }, { transform: 'translate(9px,-3px)' }, { transform: 'translate(-5px,2px)' }, { transform: 'translate(0)' }], { duration: 450 });
+  // adversários escolhem em momentos diferentes
+  S.players.slice(1).forEach((p) => setTimeout(() => {
+    if (g !== S.gen || S.phase !== 'open' || p.placed) return;
+    place(p); snd('opp'); render();
+  }, R(2000, 11000)));
+}
+function place(p, k) {
+  k = k || pick(ATTRS.filter((a) => !p.board[a.k])).k;
+  p.board[k] = p.cur; p.placed = true;
+  S.flash = { p, k };
+}
+function confirm() {
+  if (S.phase !== 'open' || !S.sel) return;
+  place(me(), S.sel);
+  S.players.forEach((p) => { if (!p.placed) place(p); });
+  snd('confirm');
+  S.sel = null; S.phase = 'wait';
+  const g = ++S.gen;
+  render();
+  setTimeout(() => { if (g !== S.gen) return; if (S.round >= S.total) finish(); else { S.round++; drawRound(); } }, 800);
+}
+function finish() {
+  const g = ++S.gen;
+  S.phase = 'results'; S.ri = -1; render();
+  const step = () => {
+    if (g !== S.gen) return;
+    S.ri++; snd('count', S.ri); render();
+    if (S.ri < 4) setTimeout(step, 650);
+    else setTimeout(() => { if (g !== S.gen) return; S.ri = 5; render(); snd('stamp'); setTimeout(() => snd(rankOf(me()) === 1 ? 'win' : 'lose'), 250); }, 800);
+  };
+  setTimeout(step, 500);
+}
+function rankOf(p) { const sorted = [...S.players].sort((a, b) => avg(b) - avg(a)); return sorted.indexOf(p) + 1; }
+
+/* ================= UI ================= */
+const SIL = '<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="40" r="19"/><path d="M12 100c0-24 17-38 38-38s38 14 38 38z"/></svg>';
+function card(c, { mini = false, anim = false } = {}) {
+  const m = mini ? ' mini' : '';
+  if (S.phase === 'rolling') return `<div class="card rolling${m}"><div class="art"><span class="q B">?</span></div><div class="nm B" data-reel>…</div></div>`;
+  if (!c || S.phase === 'wait') return `<div class="card back${m}"><div class="art"><span class="q B">?</span></div><div class="nm B">&nbsp;</div></div>`;
+  const r = RAR[c.r];
+  return `<div class="card r${c.r}${m}${anim ? ' pop' : ''}" style="--rc:${r.c};--h:${c.hue}"><div class="art">${SIL}</div><div class="nm B">${c.name}</div><div class="rb">${r.l}</div></div>`;
+}
+function status(p) {
+  if (S.phase === 'rolling') return ['girando…', ''];
+  if (S.phase === 'results') return ['', ''];
+  return p.placed ? ['escolheu!', 'ok'] : ['pensando…', ''];
+}
+function playerBox(p, idx) {
+  const res = S.phase === 'results', showCur = !res && S.phase !== 'wait' && S.phase !== 'rolling';
+  const [st, stc] = status(p);
+  const rows = ATTRS.map((a, i) => {
+    const c = p.board[a.k];
+    const isFlash = S.flash && S.flash.p === p && S.flash.k === a.k;
+    const cls = `row ${c ? 'filled' : ''} ${p.me && S.sel === a.k ? 'sel' : ''} ${isFlash ? 'new' : ''}`;
+    const v = c ? `<i style="--rc:${RAR[c.r].c}"></i>${c.name}` : p.me && S.sel === a.k ? `${me().cur.name}?` : '?';
+    const num = res ? `<span class="n B ${i <= S.ri ? (i === S.ri ? 'pop' : '') : 'hid'}">${i <= S.ri ? c.stats[a.k] : '??'}</span>` : '';
+    const inner = `<span class="l B">${a.l}</span><span class="v">${v}</span>${num}`;
+    if (p.me && !res) return `<li><button class="${cls}" data-act="slot" data-k="${a.k}" ${c || S.phase !== 'open' ? 'disabled' : ''} title="Tecla ${i + 1}">${inner}</button></li>`;
+    return `<li><div class="${cls}">${inner}</div></li>`;
+  }).join('');
+  const cur = p.cur;
+  const info = res
+    ? `<span class="lbl">MÉDIA FINAL</span><b class="B">${S.ri >= 5 ? avg(p).toFixed(1) : '…'}</b>`
+    : `<span class="lbl">GIROU</span><b class="B">${showCur ? cur.name : S.phase === 'rolling' ? '???' : '—'}</b>${showCur ? `<i style="color:${RAR[cur.r].c}">${RAR[cur.r].l}</i>` : ''}${st ? `<span class="st ${stc}">${st}</span>` : ''}`;
+  const rk = res && S.ri >= 5 ? rankOf(p) : 0;
+  return `<section class="pl ${p.me ? 'me' : ''}">
+    <header class="pl-cap B">@${p.name}${p.me ? '<em>você</em>' : ''}</header>
+    ${rk ? `<span class="rank B ${rk === 1 ? 'first' : ''}">${rk}º</span>` : ''}
+    <div class="pl-top">${res ? '' : card(showCur ? cur : null, { mini: true })}<div class="pl-info">${info}</div></div>
+    <ul class="pl-slots">${rows}</ul>
+  </section>`;
+}
+function stagePanel() {
+  const tag = `<div class="tag B">CAPÍTULO ${Math.min(S.round, S.total)}<small> / ${S.total}</small></div>`;
+  if (S.phase === 'results') {
+    const done = S.ri >= 5, rk = rankOf(me());
+    return `<section class="stage">${tag}<div class="res">
+      <h1 class="B ${done && rk !== 1 ? 'lose' : ''}">${done ? (rk === 1 ? 'VITÓRIA!!' : `${rk}º LUGAR…`) : 'REVELANDO…'}</h1>
+      <p>${done ? `Sua média: ${avg(me()).toFixed(1)}` : 'Os valores secretos de cada atributo estão aparecendo.'}</p>
+      <button class="go B" data-act="again" ${done ? '' : 'disabled'}>Jogar de novo!</button>
+    </div></section>`;
+  }
+  const c = me().cur;
+  const narr = S.phase === 'open' ? `Onde <em>${c.name}</em> vai lutar? Escolha um atributo na sua ficha.` : S.phase === 'rolling' ? 'Todos estão girando…' : 'Escolha enviada! Próximo capítulo…';
+  const label = S.phase === 'rolling' ? 'Girando…' : S.phase === 'wait' ? 'Enviando…' : S.sel ? `${A(S.sel).l}, vai!` : 'Escolha um atributo';
+  return `<section class="stage">
+    ${tag}
+    <div class="burst"><b class="B" data-timer></b></div>
+    <p class="narr">${narr}</p>
+    <div class="center">
+      <div class="tilt">${card(c, { anim: S.anim })}</div>
+      ${S.phase === 'open' && c.r ? `<span class="fx B ${S.anim ? 'in' : ''}">${FX[c.r]}</span>` : ''}
+    </div>
+    <button class="go B" data-act="confirm" ${S.phase !== 'open' || !S.sel ? 'disabled' : ''}>${label}</button>
+  </section>`;
+}
+function render() {
+  app.innerHTML = stagePanel() + `<div class="players">${S.players.map(playerBox).join('')}</div>`;
+  S.flash = null;
+  updTimer();
+}
+function updTimer() {
+  const open = S.phase === 'open';
+  document.querySelectorAll('[data-timer]').forEach((e) => (e.textContent = open ? Math.ceil(S.t) : S.T));
+  app.classList.toggle('urgent', open && S.t <= 5);
+}
+
+/* ================= relógio ================= */
+let lastSec = 0;
+setInterval(() => {
+  if (S.phase !== 'open' || document.getElementById('pause').checked) return;
+  S.t = Math.max(0, S.t - 0.1);
+  const sec = Math.ceil(S.t);
+  updTimer();
+  if (sec !== lastSec) { lastSec = sec; if (sec <= 5 && sec > 0) snd('urgent'); }
+  if (S.t <= 0) { snd('timeout'); if (!S.sel) S.sel = ATTRS.find((a) => !me().board[a.k]).k; confirm(); }
+}, 100);
+
+/* ================= interação ================= */
+function choose(k) { if (S.phase !== 'open' || me().board[k]) return; S.sel = k; snd('select'); render(); }
+app.addEventListener('click', (e) => {
+  const el = e.target.closest('[data-act]');
+  if (!el || el.disabled) return;
+  if (el.dataset.act === 'slot') choose(el.dataset.k);
+  else if (el.dataset.act === 'confirm') confirm();
+  else if (el.dataset.act === 'again') { snd('confirm'); newGame(); }
+});
+let lastH = null;
+app.addEventListener('mouseover', (e) => {
+  const el = e.target.closest('[data-act]');
+  if (el === lastH) return;
+  lastH = el;
+  if (el && !el.disabled) snd('hover');
+});
+addEventListener('keydown', (e) => {
+  if (e.target.matches('input,select')) return;
+  const i = +e.key;
+  if (i >= 1 && i <= 5) choose(ATTRS[i - 1].k);
+  else if (e.key === 'Enter' && !e.target.closest('button')) { if (S.phase === 'results' && S.ri >= 5) newGame(); else confirm(); }
+});
+function unlock() { if (unlocked) return; unlocked = true; ac(); document.getElementById('hint').style.opacity = 0; }
+addEventListener('pointerdown', unlock, { capture: true });
+addEventListener('keydown', unlock, { capture: true });
+
+/* ================= barra de teste ================= */
+document.getElementById('force').innerHTML = '<option value="">Aleatório</option>' + RAR.map((r, i) => `<option value="${i}">${r.l}</option>`).join('');
+const sfx = document.getElementById('sfx');
+[['hover', 'Passar o mouse'], ['select', 'Selecionar'], ['confirm', 'Confirmar'], ['roll', 'Roleta'],
+  ...RAR.map((r, i) => [`reveal:${i}`, `Revelar ${r.l}`]),
+  ['opp', 'Adversário escolheu'], ['urgent', 'Últimos 5s'], ['timeout', 'Tempo esgotado'], ['count', 'Contagem'], ['stamp', 'Carimbo'], ['win', 'Vitória'], ['lose', 'Derrota'],
+].forEach(([id, l]) => {
+  const b = document.createElement('button');
+  b.textContent = '▶ ' + l;
+  b.onclick = () => {
+    unlock();
+    const [name, arg] = id.split(':');
+    if (name === 'roll') for (let i = 0; i < 12; i++) setTimeout(() => snd('tick'), i * 70 + i * i * 2);
+    else snd(name, arg !== undefined ? +arg : 2);
+  };
+  sfx.appendChild(b);
+});
+document.getElementById('sfxBtn').onclick = () => sfx.classList.toggle('open');
+document.getElementById('mute').onclick = (e) => { MUTED = !MUTED; setVol(); e.currentTarget.textContent = MUTED ? '🔇' : '🔊'; };
+document.getElementById('vol').oninput = (e) => { VOL = +e.target.value; setVol(); };
+document.getElementById('restart').onclick = () => newGame();
+
+newGame();
+</script>
+</body>
+</html>

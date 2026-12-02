@@ -1,52 +1,94 @@
 'use client';
-import { Attribute, EVENTS, PlacedCharacter, PlayerView, RoomView, effectOf } from '@anime-rank/shared';
+import { ATTRIBUTES, Attribute, EVENTS, PlacedCharacter, PlayerView, RARITIES, Rarity, RoomView, effectOf } from '@anime-rank/shared';
 import { motion, useReducedMotion } from 'framer-motion';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useServerNow } from '@/lib/clock';
-import { ATTR_LABEL, errorMessage } from '@/lib/labels';
+import { ATTR_LABEL, RARITY_LABEL, errorMessage } from '@/lib/labels';
 import { newId } from '@/lib/id';
+import { sfx } from '@/lib/sfx';
 import { useGame } from '@/stores/game';
-import { Avatar } from './Avatar';
 import { CardBack, CharacterCard } from './CharacterCard';
-import { Countdown } from './Countdown';
 import { BigCountdown, ContainerBurst, SlotReel } from './Effects';
 import { Matchup } from './Matchup';
-import { SlotSheet } from './SlotSheet';
+import { SettingsButton } from './Settings';
 
-const CARD_W = 'w-36 sm:w-44 xl:w-60 short:w-28';
 /** Quanto tempo o "VALENDO!" fica na tela depois do 1. */
 const GO_MS = 700;
+/** Onomatopeia que aparece ao lado da carta, por raridade. */
+const FX: Record<Rarity, string> = { comum: '', incomum: 'BAM!', raro: 'DON!', epico: 'ZAAN!', lendario: 'DOGOOO!!', mitico: 'GOGOGO!!', secreto: '!!!!!' };
+const tier = (r: Rarity) => RARITIES.indexOf(r);
 
-function RoundPips({ round, total }: { round: number; total: number }) {
+/** Miniatura do personagem que o jogador girou nesta rodada. */
+export function MiniCard({ c }: { c: PlacedCharacter | null }) {
+  const [failed, setFailed] = useState(false);
+  if (!c) return <div className="mg-mini mg-mini-back" aria-label="Oculto"><span className="font-manga">?</span></div>;
   return (
-    <div className="flex items-center gap-1.5" role="img" aria-label={`Rodada ${round} de ${total}`}>
-      {Array.from({ length: total }, (_, i) => (
-        <span key={i} className={`h-2 w-7 rounded-full ${i + 1 < round ? 'bg-white' : i + 1 === round ? 'bg-marker' : 'bg-white/20'}`} />
-      ))}
+    <div className={`mg-mini rarity-${c.rarity}`}>
+      {c.imageUrl && !failed
+        // eslint-disable-next-line @next/next/no-img-element
+        ? <img src={c.imageUrl} alt="" referrerPolicy="no-referrer" onError={() => setFailed(true)} />
+        : <span className="font-manga">{c.name.slice(0, 1)}</span>}
+      <i>{RARITY_LABEL[c.rarity]}</i>
     </div>
   );
 }
 
-/** Etiqueta do jogador acima da carta: apelido, anfitrião e status da rodada. */
-function NameTag({ p, me }: { p: PlayerView; me: boolean }) {
-  const status = !p.connected ? 'offline' : p.placedThisRound ? 'escolheu' : 'pensando…';
-  return (
-    <div className="flex w-full min-w-0 items-center gap-1.5 rounded-lg bg-black/80 px-2 py-1.5 sm:gap-2 sm:px-3">
-      <Avatar name={p.nickname} size={22} muted={!p.connected} />
-      <span className="min-w-0 flex-1 truncate text-xs font-extrabold sm:text-sm" title={p.nickname}>@{p.nickname}</span>
-      {p.isHost && <span title="Anfitrião" aria-label="Anfitrião" className="text-sm text-marker">★</span>}
-      {me && <span className="hidden shrink-0 rounded-md bg-marker px-1.5 py-0.5 text-[10px] font-black uppercase text-table sm:inline">você</span>}
-      <span className={`hidden shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-black uppercase xl:inline ${p.placedThisRound ? 'bg-rarity-incomum text-table' : !p.connected ? 'bg-danger text-white' : 'bg-white/15 text-ink'}`}>{status}</span>
-    </div>
-  );
+interface BoxProps {
+  p: PlayerView;
+  me: boolean;
+  /** Personagem girado nesta rodada (null = ainda oculto). */
+  rolled: PlacedCharacter | null;
+  status: string;
+  selected?: Attribute | null;
+  canChoose?: boolean;
+  onSelect?: (a: Attribute) => void;
 }
 
-function PlayerCard({ p, me, card }: { p: PlayerView; me: boolean; card: React.ReactNode }) {
+/** Ficha de um jogador: o que ele girou e onde colocou cada personagem. A sua é clicável. */
+function PlayerBox({ p, me, rolled, status, selected = null, canChoose = false, onSelect }: BoxProps) {
   return (
-    <div className={`flex ${CARD_W} min-w-0 flex-col items-center gap-2`}>
-      <NameTag p={p} me={me} />
-      {card}
-    </div>
+    <section className={`mg-box ${me ? 'mg-box-me' : ''}`} aria-label={`Ficha de ${p.nickname}`}>
+      <header className="mg-box-cap font-manga">
+        <span className="truncate">@{p.nickname}</span>
+        {p.isHost && <span title="Anfitrião" aria-label="Anfitrião">★</span>}
+        {me && <em>você</em>}
+      </header>
+      <div className="mg-box-top">
+        <MiniCard c={rolled} />
+        <div className="min-w-0">
+          <span className="mg-lbl">GIROU</span>
+          <b className="font-manga block truncate text-xl leading-tight">{rolled ? rolled.name : '???'}</b>
+          {rolled && <span className={`rarity-${rolled.rarity} mg-rar`} style={{ color: 'var(--rc)' }}>{RARITY_LABEL[rolled.rarity]}</span>}
+          <span className={`mg-status ${p.placedThisRound ? 'mg-status-ok' : ''} ${!p.connected ? 'mg-status-off' : ''}`}>{status}</span>
+        </div>
+      </div>
+      <ul className="mg-rows">
+        {ATTRIBUTES.map((a, i) => {
+          const placed = p.board[a];
+          const isSel = selected === a;
+          const inner = (
+            <>
+              <span className="mg-row-l font-manga">{ATTR_LABEL[a]}</span>
+              <span key={placed?.name ?? 'vazio'} className={`mg-row-v ${placed ? 'mg-ink' : ''}`}>
+                {placed
+                  ? <><i className={`rarity-${placed.rarity}`} aria-label={RARITY_LABEL[placed.rarity]} />{placed.name}</>
+                  : isSel && rolled ? `${rolled.name}?` : '?'}
+              </span>
+            </>
+          );
+          if (!me || !onSelect) return <li key={a}><div className={`mg-row ${placed ? 'mg-row-filled' : ''}`}>{inner}</div></li>;
+          return (
+            <li key={a}>
+              <button type="button" className={`mg-row ${placed ? 'mg-row-filled' : ''} ${isSel ? 'mg-row-sel' : ''}`}
+                disabled={!canChoose || !!placed} aria-pressed={isSel} title={`Tecla ${i + 1}`}
+                onPointerEnter={() => canChoose && !placed && sfx('hover')} onClick={() => onSelect(a)}>
+                {inner}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
   );
 }
 
@@ -57,13 +99,12 @@ export function Match({ room }: { room: RoomView }) {
   const [selected, setSelected] = useState<Attribute | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const opponents = room.players.filter((p) => p.id !== room.me.id);
-  const [focusId, setFocusId] = useState<string | null>(null);
   const draw = room.me.draw;
-  const mePlayer = room.players.find((p) => p.id === room.me.id)!;
-  const opp = opponents.find((p) => p.id === focusId) ?? opponents[0];
   const fx = room.effects;
   const tl = room.timeline;
+  const meId = room.me.id;
+  // você primeiro, depois os outros na ordem da sala
+  const players = [...room.players].sort((a, b) => Number(b.id === meId) - Number(a.id === meId));
 
   // nova rodada => limpa a seleção
   useEffect(() => { setSelected(null); setError(null); }, [draw?.drawId]);
@@ -77,108 +118,154 @@ export function Match({ room }: { room: RoomView }) {
   const burstActive = (c: PlacedCharacter) =>
     !!tl && effectOf(fx, c.rarity) === 'container' && now >= tl.rollEndsAt && now < tl.rollEndsAt + fx.containerMs;
   const shake = fx.screenShake && !reduce && !!draw && burstActive(draw) && now < tl!.rollEndsAt + 600;
+  const hidden = inCountdown || rolling;
 
+  // relógio da rodada: parado no valor cheio durante contagem/roleta
+  const cap = room.settings.roundSeconds;
+  const secLeft = room.roundEndsAt === null ? null : Math.min(Math.max(0, Math.ceil((room.roundEndsAt - now) / 1000)), cap ?? Infinity);
+  const urgent = open && !!draw && secLeft !== null && secLeft <= 5;
+
+  // O que cada jogador girou nesta rodada (continua visível depois que ele escolhe).
+  const rolledRef = useRef<{ round: number; byId: Record<string, PlacedCharacter> }>({ round: 0, byId: {} });
+  if (rolledRef.current.round !== room.round) rolledRef.current = { round: room.round, byId: {} };
+  for (const p of room.players) if (p.current) rolledRef.current.byId[p.id] = p.current;
+  if (draw) rolledRef.current.byId[meId] = draw;
+  const rolledOf = (id: string) => (hidden ? null : rolledRef.current.byId[id] ?? null);
+
+  // ---------------- sons ----------------
+  // roleta: "páginas virando" cada vez mais devagar
+  useEffect(() => {
+    if (!rolling || !tl) return;
+    const d = tl.rollEndsAt - now, n = 14;
+    const ids = Array.from({ length: n }, (_, i) => setTimeout(() => sfx('tick'), d * Math.pow(i / n, 1.6)));
+    return () => ids.forEach(clearTimeout);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rolling]);
+  // revelação da sua carta
+  const revealed = useRef<string | null>(null);
+  useEffect(() => {
+    if (!open || hidden || !draw || revealed.current === draw.drawId) return;
+    revealed.current = draw.drawId;
+    sfx('reveal', tier(draw.rarity));
+  }, [open, hidden, draw]);
+  // outro jogador escolheu
+  const othersDone = room.players.filter((p) => p.id !== meId && p.placedThisRound).length;
+  const prevDone = useRef(othersDone);
+  useEffect(() => { if (othersDone > prevDone.current) sfx('opp'); prevDone.current = othersDone; }, [othersDone]);
+  // últimos segundos e tempo esgotado
+  useEffect(() => {
+    if (!open || !draw || secLeft === null) return;
+    if (secLeft === 0) sfx('timeout'); else if (secLeft <= 5) sfx('urgent');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [secLeft]);
+  // contagem inicial: um toque por número e o taiko no "VALENDO!"
+  const cdSec = inCountdown ? Math.ceil((countdownEnd! - now) / 1000) : null;
+  const prevCd = useRef<number | null>(null);
+  useEffect(() => {
+    if (cdSec !== null) sfx('urgent'); else if (prevCd.current !== null) sfx('confirm');
+    prevCd.current = cdSec;
+  }, [cdSec]);
+
+  const canChoose = !!draw && !busy && open;
+  function choose(a: Attribute) {
+    if (!canChoose || room.me.board[a]) return;
+    setSelected(a); sfx('select');
+  }
   async function confirm() {
     if (!draw || !selected || busy || !open) return;
     setBusy(true); setError(null);
     const ack = await request(EVENTS.gamePlace, { requestId: newId(), drawId: draw.drawId, attribute: selected });
     setBusy(false);
-    if (!ack.ok) setError(errorMessage(ack.error));
+    if (!ack.ok) setError(errorMessage(ack.error)); else sfx('confirm');
   }
+  // teclado: 1–5 escolhe, Enter confirma
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.target instanceof Element && e.target.closest('input,select,textarea,button')) return;
+      const i = Number(e.key);
+      if (i >= 1 && i <= ATTRIBUTES.length) choose(ATTRIBUTES[i - 1]);
+      else if (e.key === 'Enter') void confirm();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
 
-  /** Carta de um jogador conforme a fase: verso na contagem, roleta, depois a carta (com container se for raridade alta). */
-  function cardFor(c: PlacedCharacter, ownerId: string) {
+  /** Sua carta conforme a fase: verso na contagem, roleta, depois a carta (com container se for raridade alta). */
+  function myCard() {
     if (inCountdown) return <CardBack label="?" />;
-    if (rolling && tl) {
-      return <SlotReel key={`reel-${room.round}-${ownerId}`} items={fx.rouletteItems} durationMs={tl.rollEndsAt - now} />;
+    if (rolling && tl) return <SlotReel key={`reel-${room.round}`} items={fx.rouletteItems} durationMs={tl.rollEndsAt - now} />;
+    if (!draw) {
+      const waiting = room.players.filter((p) => !p.placedThisRound && p.connected).length;
+      return <CardBack label={room.round >= room.totalRounds && waiting === 0 ? 'Calculando…' : `Aguardando ${waiting}…`} />;
     }
-    const card = <CharacterCard key={`${ownerId}-${room.round}`} c={c} reveal />;
-    // "brilho": só os raios atrás da carta; "container": clarão, partículas e tempo extra.
-    if (effectOf(fx, c.rarity) !== 'none') {
-      return <ContainerBurst key={`burst-${ownerId}-${room.round}`} c={c} active={burstActive(c)} particles={fx.particles}>{card}</ContainerBurst>;
+    const card = <CharacterCard key={`${meId}-${room.round}`} c={draw} reveal />;
+    if (effectOf(fx, draw.rarity) !== 'none') {
+      return <ContainerBurst key={`burst-${room.round}`} c={draw} active={burstActive(draw)} particles={fx.particles}>{card}</ContainerBurst>;
     }
     return card;
   }
 
-  const waiting = room.players.filter((p) => !p.placedThisRound && p.connected).length;
-  const myCard = draw
-    ? cardFor(draw, room.me.id)
-    : <CardBack label={room.round >= room.totalRounds && waiting === 0 ? 'Calculando…' : `Aguardando ${waiting}…`} />;
-  const oppCard = !opp ? null : opp.current
-    ? cardFor(opp.current, opp.id)
-    : <CardBack label={opp.placedThisRound ? 'Escolheu' : 'Aguardando'} />;
+  const statusOf = (p: PlayerView) =>
+    !p.connected ? 'offline' : hidden ? 'girando…' : p.placedThisRound ? 'escolheu!' : 'pensando…';
 
   const buttonLabel = busy ? 'Enviando…'
     : !draw ? 'Escolha enviada'
-    : inCountdown ? 'Prepare-se…'
-    : !open ? 'Sorteando…'
-    : selected ? `Confirmar em ${ATTR_LABEL[selected]}` : 'Escolha um atributo';
+    : !open ? 'Girando…'
+    : selected ? `${ATTR_LABEL[selected]}, vai!` : 'Escolha um atributo';
+  const narr = !draw ? 'Escolha enviada! Esperando os outros…'
+    : hidden || !open ? 'Todos estão girando…'
+    : <>Onde <em>{draw.name}</em> vai lutar? Escolha um atributo na sua ficha.</>;
+  const onoma = draw && open && !hidden ? FX[draw.rarity] : '';
 
   // Antes da 1ª rodada (fila ou sala privada): mostra quem vai se enfrentar durante a contagem inicial.
-  if (inCountdown) return <Matchup players={room.players} meId={room.me.id} msLeft={countdownEnd! - now} />;
+  if (inCountdown) return <Matchup players={room.players} meId={meId} msLeft={countdownEnd! - now} />;
 
   return (
-    <motion.main
-      className="mx-auto flex min-h-screen max-w-7xl flex-col items-center gap-4 px-3 pb-8 pt-5 sm:gap-6 sm:px-6 short:gap-2 short:pb-3 short:pt-2"
-      animate={shake ? { x: [0, -12, 11, -9, 7, -4, 2, 0] } : { x: 0 }}
-      transition={{ duration: 0.5 }}
-    >
-      {showGo && countdownEnd !== null && <BigCountdown msLeft={countdownEnd - now} />}
+    <div className="manga-page">
+      <motion.main
+        className="mx-auto flex max-w-6xl flex-col px-3 pb-10 pt-5 sm:px-5"
+        animate={shake ? { x: [0, -12, 11, -9, 7, -4, 2, 0] } : { x: 0 }}
+        transition={{ duration: 0.5 }}
+      >
+        {showGo && countdownEnd !== null && <BigCountdown msLeft={countdownEnd - now} />}
 
-      <header className="flex flex-col items-center gap-2">
-        <Countdown endsAt={room.roundEndsAt} cap={room.settings.roundSeconds} />
-        <RoundPips round={room.round} total={room.totalRounds} />
-      </header>
+        <section className="mg-stage" aria-label="Sua carta">
+          <div className="mg-tag font-manga">Capítulo {room.round}<small> / {room.totalRounds}</small></div>
+          <SettingsButton className="mg-gear" />
+          <div className={`mg-burst ${urgent ? 'mg-urgent' : ''}`} role="timer" aria-label={secLeft === null ? 'Sem limite de tempo' : `${secLeft} segundos restantes`}>
+            <b className="font-manga">{secLeft ?? '∞'}</b>
+          </div>
+          <p className="mg-narr">{narr}</p>
+          <div className="mg-center">
+            <div className="-rotate-2">{myCard()}</div>
+            {onoma && (
+              <motion.span key={draw!.drawId} aria-hidden className="mg-fx font-manga"
+                initial={reduce ? false : { scale: 2.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}
+                transition={{ type: 'spring', stiffness: 400, damping: 14 }}>
+                {onoma}
+              </motion.span>
+            )}
+          </div>
+          <button type="button" className="mg-go font-manga" disabled={!draw || !selected || busy || !open}
+            onPointerEnter={() => selected && sfx('hover')} onClick={confirm}>
+            {buttonLabel}
+          </button>
+        </section>
 
-      {opponents.length > 1 && (
-        <nav aria-label="Adversário em destaque" className="flex flex-wrap justify-center gap-2">
-          {opponents.map((p) => (
-            <button key={p.id} onClick={() => setFocusId(p.id)}
-              className={`rounded-lg px-3 py-1 text-xs font-extrabold ${p.id === opp?.id ? 'bg-marker text-table' : 'bg-black/70 text-ink'}`}>
-              @{p.nickname} {p.placedThisRound ? '✓' : ''}
-            </button>
-          ))}
-        </nav>
-      )}
-
-      {/* Arena: [seus atributos] [sua carta] VS [carta do adversário] [atributos dele] */}
-      <section aria-label="Arena" className="grid w-full grid-cols-2 items-center gap-x-3 gap-y-6 lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] lg:gap-x-6 short:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] short:gap-x-3 short:gap-y-0">
-        <div className="order-2 min-w-0 lg:order-1 short:order-1">
-          {!inCountdown && (
-            <SlotSheet label="Seus atributos" side="left" intro={fx.buttonsIntro} board={room.me.board} selected={selected} canChoose={!!draw && !busy && open} onSelect={setSelected} />
-          )}
+        <div className="mg-players">
+          {players.map((p) => p.id === meId
+            ? <PlayerBox key={p.id} p={p} me rolled={rolledOf(p.id)} status={statusOf(p)} selected={selected} canChoose={canChoose} onSelect={choose} />
+            : <PlayerBox key={p.id} p={p} me={false} rolled={rolledOf(p.id)} status={statusOf(p)} />)}
         </div>
 
-        <div className="order-1 col-span-2 flex items-start justify-center gap-2 sm:gap-4 lg:order-2 lg:col-span-1 xl:gap-6 short:order-2 short:col-span-1 short:gap-2">
-          <PlayerCard p={mePlayer} me card={myCard} />
-          <motion.span
-            aria-hidden
-            className="vs-text mt-14 select-none text-5xl sm:mt-20 sm:text-7xl xl:mt-28 xl:text-9xl short:mt-12 short:text-4xl"
-            initial={reduce ? false : { scale: 0.4, rotate: -12, opacity: 0 }}
-            animate={{ scale: 1, rotate: -6, opacity: 1 }}
-            transition={{ type: 'spring', stiffness: 260, damping: 14 }}
-          >
-            VS
-          </motion.span>
-          {opp && <PlayerCard p={opp} me={false} card={oppCard} />}
-        </div>
-
-        <div className="order-3 min-w-0">
-          {opp && !inCountdown && <SlotSheet label={`Atributos de ${opp.nickname}`} side="right" intro={fx.buttonsIntro} board={opp.board} />}
-        </div>
-      </section>
-
-      <div className="flex w-full max-w-md flex-col items-center gap-2">
-        <button type="button" className="btn-primary w-full text-lg" disabled={!draw || !selected || busy || !open} onClick={confirm}>
-          {buttonLabel}
-        </button>
-        <p className="min-h-5 text-center text-sm font-bold text-danger" role="alert">{error}</p>
-        <p className="text-center text-xs font-semibold text-ink/60 short:hidden">Toque numa caixa <b className="text-ink">?</b> do seu lado. A escolha é definitiva depois de confirmada; os números só aparecem no fim.</p>
-      </div>
-
-      {room.commitment && (
-        <p className="short:hidden max-w-3xl break-all text-center text-[10px] text-ink/40">Selo da partida (garante que os sorteios não foram alterados): {room.commitment}</p>
-      )}
-    </motion.main>
+        <p className="mt-4 min-h-5 text-center text-sm font-bold text-danger" role="alert">{error}</p>
+        <p className="text-center text-xs font-semibold text-ink/60 short:hidden">
+          Toque num atributo da sua ficha (ou teclas 1–5). A escolha é definitiva depois de confirmada; os números só aparecem no fim.
+        </p>
+        {room.commitment && (
+          <p className="mt-2 break-all text-center text-[10px] text-ink/40 short:hidden">Selo da partida (garante que os sorteios não foram alterados): {room.commitment}</p>
+        )}
+      </motion.main>
+    </div>
   );
 }

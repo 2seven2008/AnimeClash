@@ -28,14 +28,14 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
           <button aria-label="Fechar" className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={onClose} />
           <motion.div
             ref={panel} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title}
-            className="safe-b relative flex max-h-[88dvh] w-full flex-col rounded-t-3xl border border-white/10 bg-panel p-5 shadow-panel-lg outline-none sm:max-w-lg sm:rounded-3xl"
+            className="safe-b relative flex max-h-[88dvh] w-full flex-col border-[4px] border-ink bg-panel p-5 shadow-[8px_8px_0_rgb(var(--line-rgb))] outline-none sm:max-w-lg"
             initial={reduce ? false : { y: 60, scale: 0.97, opacity: 0 }} animate={{ y: 0, scale: 1, opacity: 1 }} exit={{ y: 60, opacity: 0 }}
             transition={{ type: 'spring', stiffness: 380, damping: 32 }}
           >
-            <span aria-hidden className="mx-auto -mt-2 mb-3 h-1.5 w-12 rounded-full bg-white/20 sm:hidden" />
+            <span aria-hidden className="mx-auto -mt-2 mb-3 h-1.5 w-12 rounded-full bg-ink/20 sm:hidden" />
             <div className="mb-4 flex items-center justify-between gap-3">
-              <h2 className="text-2xl font-black uppercase italic">{title}</h2>
-              <button onClick={onClose} className="rounded-full bg-white/10 p-2 hover:bg-white/20" aria-label="Fechar"><Icon name="close" className="h-5 w-5" /></button>
+              <h2 className="font-display text-3xl uppercase">{title}</h2>
+              <button onClick={onClose} className="chip p-2" aria-label="Fechar"><Icon name="close" className="h-5 w-5" /></button>
             </div>
             <div className="min-h-0 flex-1 overflow-y-auto pr-1">{children}</div>
           </motion.div>
