@@ -24,6 +24,7 @@ export const CLIENT_EVENTS = {
   'room:resync': null,
   'room:start': null,
   'room:close': null,
+  'room:rematch': null, // depois do resultado: anfitrião volta todos ao lobby
   'room:settings': settings,
   'room:kick': z.object({ playerId: z.string().min(1).max(64) }).strict(),
   'game:place': z.object({

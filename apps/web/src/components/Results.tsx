@@ -2,11 +2,12 @@
 import { ATTRIBUTES, EVENTS, ResultPlayerView, RoomView } from '@anime-rank/shared';
 import { motion, useReducedMotion } from 'framer-motion';
 import { useEffect, useState } from 'react';
-import { ATTR_LABEL, RARITY_LABEL } from '@/lib/labels';
+import { ATTR_LABEL } from '@/lib/labels';
 import { sfx } from '@/lib/sfx';
 import { verifyCommitment } from '@/lib/verify';
 import { useGame } from '@/stores/game';
 import { CountUp } from './CountUp';
+import { Thumb } from './Match';
 import { RankStamp } from './RankStamp';
 import { SettingsButton } from './Settings';
 
@@ -64,7 +65,7 @@ function ResultBox({ p, place, me, winner, step }: { p: ResultPlayerView; place:
             <li key={a}>
               <div className={`mg-row mg-row-filled ${won ? 'mg-row-won' : ''}`}>
                 <span className="mg-row-l font-manga">{ATTR_LABEL[a]}</span>
-                <span className="mg-row-v"><i className={`rarity-${cell.character.rarity}`} aria-label={RARITY_LABEL[cell.character.rarity]} />{cell.character.name}</span>
+                <span className="mg-row-v"><Thumb c={cell.character} />{cell.character.name}</span>
                 <span className={`mg-row-n font-manga ${shown ? '' : 'mg-row-n-hid'}`} aria-label={shown ? `${cell.value}${won ? ', venceu' : ''}` : 'Oculto'}>
                   {shown ? <CountUp to={cell.value} /> : '??'}
                 </span>
@@ -115,7 +116,14 @@ export function Results({ room }: { room: RoomView }) {
           </motion.h1>
           <p className="text-center font-extrabold">{done ? sub : 'Os valores secretos de cada atributo estão aparecendo.'}</p>
           {done && <p className="text-center text-sm text-ink/60">Maior média; em caso de empate, mais categorias vencidas.</p>}
-          {done && <button type="button" className="mg-go font-manga" onClick={() => request(EVENTS.roomLeave)}>Voltar ao início</button>}
+          {done && (
+            <div className="mt-2 flex flex-wrap items-center justify-center gap-4">
+              {room.hostId === me
+                ? <button type="button" className="mg-go font-manga" onClick={() => request(EVENTS.roomRematch)}>Jogar de novo!</button>
+                : <p className="mg-narr !m-0 text-center">O anfitrião decide se jogam de novo nesta sala.</p>}
+              <button type="button" className="btn-ghost" onClick={() => request(EVENTS.roomLeave)}>Voltar ao início</button>
+            </div>
+          )}
         </section>
 
         <div className="mg-players">

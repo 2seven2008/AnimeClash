@@ -148,6 +148,7 @@ export class RoomDO extends DurableObject<Env> {
         break;
       }
       case 'room:start': await this.startMatch(room, u.id); break;
+      case 'room:rematch': room.backToLobby(u.id); this.info = {}; break;
       case 'room:close': {
         room.assertHost(u.id);
         if (room.phase === 'playing') throw new DomainError('WRONG_PHASE');

@@ -116,6 +116,23 @@ describe('GameRoom — partida', () => {
     const missing = started(); while (missing.phase === 'playing') for (const p of missing.playerList) placeFirstFree(missing, p.id);
     expect(code(() => missing.finalize(new Map(), DEFAULT_RANK_THRESHOLDS, T0))).toBe('REVEAL_FAILED');
   });
+  it('anfitrião volta todos ao lobby depois do resultado e a sala pode jogar de novo', () => {
+    const r = started();
+    expect(code(() => r.backToLobby('host'))).toBe('WRONG_PHASE'); // ainda jogando
+    while (r.phase === 'playing') for (const p of r.playerList) placeFirstFree(r, p.id);
+    const revealed = new Map(r.characterIdsInPlay().map((id) => [id, { attributes: Object.fromEntries(ATTRIBUTES.map((a) => [a, 50])) as AttributeValues, version: 1 }]));
+    r.finalize(revealed, DEFAULT_RANK_THRESHOLDS, T0 + 99);
+    const oldMatch = r.matchId;
+    expect(code(() => r.backToLobby('p2'))).toBe('NOT_HOST');
+    r.backToLobby('host');
+    expect(r.phase).toBe('lobby');
+    expect(r.result).toBeNull();
+    expect(r.matchId).not.toBe(oldMatch);
+    expect(r.playerList.map((p) => p.id)).toEqual(['host', 'p2']);
+    expect(r.boardOf('host').freeSlots()).toHaveLength(TOTAL_ROUNDS);
+    r.start('host', pool(60), DEFAULT_RARITY_WEIGHTS, T0 + 200);
+    expect(r.phase).toBe('playing');
+  });
 });
 
 describe('GameRoom — tempo e desconexão', () => {

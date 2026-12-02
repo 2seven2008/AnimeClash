@@ -33,16 +33,12 @@ export function BigCountdown({ msLeft }: { msLeft: number }) {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Roleta: bobina vertical só com "???" e um quadrado "?" girando no centro. Não mostra nem carrega
-// nenhum personagem (nem imagem) durante o giro; o sorteado só aparece quando a roleta para.
-// O personagem já foi sorteado pelo servidor antes da animação começar.
+// Roleta em estilo mangá: quadros de "?" passando com linhas de velocidade e a onomatopeia
+// "GIRA GIRA!!". Não mostra nem carrega nenhum personagem (nem imagem) durante o giro; o sorteado
+// só aparece quando a roleta para. O personagem já foi sorteado pelo servidor antes da animação.
 // ---------------------------------------------------------------------------------------------
-function HiddenFace() {
-  return (
-    <div className="card-face relative flex aspect-square w-full shrink-0 items-center justify-center" style={{ ['--rc' as string]: '#3a3a44' }}>
-      <span className="text-outline text-4xl font-black tracking-widest text-white/70 sm:text-5xl">???</span>
-    </div>
-  );
+function ReelPanel({ i }: { i: number }) {
+  return <div className={`mg-reel-panel ${i % 2 ? 'mg-reel-panel-alt' : ''}`}><span className="font-manga">?</span></div>;
 }
 
 export function SlotReel({ items, durationMs }: { items: number; durationMs: number }) {
@@ -50,33 +46,27 @@ export function SlotReel({ items, durationMs }: { items: number; durationMs: num
   const [dur] = useState(durationMs); // fixa no 1º render: re-renders não reiniciam a roleta
   const n = items + 1;
   return (
-    <div className={`${CARD_W} select-none`} aria-label="Sorteando personagem…" role="img">
-      <div className="card-frame relative">
-        <div className="relative aspect-square overflow-hidden rounded-lg">
-          {reduce || dur < 250 ? <HiddenFace /> : (
+    <div className={`${CARD_W} relative select-none`} aria-label="Sorteando personagem…" role="img">
+      <div className="card-frame">
+        <div className="relative aspect-square overflow-hidden bg-[#111]">
+          {reduce || dur < 250 ? <ReelPanel i={0} /> : (
             <motion.div
               className="absolute inset-x-0 top-0 flex flex-col"
               style={{ height: `${n * 100}%` }}
-              initial={{ y: '0%', filter: 'blur(0px)' }}
-              animate={{ y: `${(-(n - 1) / n) * 100}%`, filter: ['blur(0px)', 'blur(3px)', 'blur(3px)', 'blur(0px)'] }}
-              transition={{ y: { duration: dur / 1000, ease: [0.12, 0.75, 0.2, 1] }, filter: { duration: dur / 1000, times: [0, 0.1, 0.7, 1] } }}
+              initial={{ y: '0%' }}
+              animate={{ y: `${(-(n - 1) / n) * 100}%` }}
+              transition={{ duration: dur / 1000, ease: [0.12, 0.75, 0.2, 1] }}
             >
-              {Array.from({ length: n }, (_, i) => <div key={i} style={{ height: `${100 / n}%` }}><HiddenFace /></div>)}
+              {Array.from({ length: n }, (_, i) => <div key={i} style={{ height: `${100 / n}%` }}><ReelPanel i={i} /></div>)}
             </motion.div>
           )}
-          {/* vidro da máquina: sombra em cima e embaixo + linha central */}
-          <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/70 via-transparent to-black/70" />
-          <div className="pointer-events-none absolute inset-x-0 top-1/2 h-0.5 -translate-y-1/2 bg-marker/70 shadow-[0_0_12px_var(--accent)]" />
-          {/* quadrado "?" girando no centro durante todo o giro */}
-          <motion.span aria-hidden
-            className="absolute left-1/2 top-1/2 -ml-8 -mt-8 flex h-16 w-16 items-center justify-center rounded-xl border-2 border-marker bg-black/85 text-4xl font-black text-marker shadow-[0_0_24px_rgb(var(--accent-rgb)/.5)] sm:-ml-10 sm:-mt-10 sm:h-20 sm:w-20 sm:text-5xl"
-            animate={reduce ? undefined : { rotate: 360 }} transition={{ duration: 1.1, repeat: Infinity, ease: 'linear' }}>
-            ?
-          </motion.span>
+          {!reduce && <div aria-hidden className="mg-reel-lines" />}
         </div>
-        <span aria-hidden className="absolute -left-3 top-1/2 -translate-y-1/2 text-2xl text-marker drop-shadow">▶</span>
-        <span aria-hidden className="absolute -right-3 top-1/2 -translate-y-1/2 text-2xl text-marker drop-shadow">◀</span>
       </div>
+      <motion.span aria-hidden className="mg-reel-fx font-manga"
+        animate={reduce ? undefined : { rotate: [-8, 6, -8], scale: [1, 1.12, 1] }} transition={{ duration: 0.35, repeat: Infinity }}>
+        GIRA GIRA!!
+      </motion.span>
     </div>
   );
 }

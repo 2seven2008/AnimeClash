@@ -18,19 +18,31 @@ const GO_MS = 700;
 const FX: Record<Rarity, string> = { comum: '', incomum: 'BAM!', raro: 'DON!', epico: 'ZAAN!', lendario: 'DOGOOO!!', mitico: 'GOGOGO!!', secreto: '!!!!!' };
 const tier = (r: Rarity) => RARITIES.indexOf(r);
 
-/** Miniatura do personagem que o jogador girou nesta rodada. */
+/** Foto do personagem; se não houver ou falhar, a inicial. */
+function Photo({ c }: { c: PlacedCharacter }) {
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
+  return c.imageUrl && failedUrl !== c.imageUrl
+    // eslint-disable-next-line @next/next/no-img-element
+    ? <img src={c.imageUrl} alt="" referrerPolicy="no-referrer" onError={() => setFailedUrl(c.imageUrl)} />
+    : <span className="font-manga">{c.name.slice(0, 1)}</span>;
+}
+
+/** Miniatura do personagem que o jogador girou nesta rodada, com a moldura de raridade do tema. */
 export function MiniCard({ c }: { c: PlacedCharacter | null }) {
-  const [failed, setFailed] = useState(false);
   if (!c) return <div className="mg-mini mg-mini-back" aria-label="Oculto"><span className="font-manga">?</span></div>;
   return (
-    <div className={`mg-mini rarity-${c.rarity}`}>
-      {c.imageUrl && !failed
-        // eslint-disable-next-line @next/next/no-img-element
-        ? <img src={c.imageUrl} alt="" referrerPolicy="no-referrer" onError={() => setFailed(true)} />
-        : <span className="font-manga">{c.name.slice(0, 1)}</span>}
-      <i>{RARITY_LABEL[c.rarity]}</i>
+    // a moldura do tema vale para ".rarity-x .card-frame", por isso a raridade fica no elemento de fora
+    <div className={`shrink-0 rarity-${c.rarity}`}>
+      <div className="card-frame mg-mini">
+        <div className="mg-mini-face"><Photo c={c} /><i>{RARITY_LABEL[c.rarity]}</i></div>
+      </div>
     </div>
   );
+}
+
+/** Fotinha do personagem nas linhas da ficha, com borda na cor da raridade. */
+export function Thumb({ c }: { c: PlacedCharacter }) {
+  return <span className={`mg-thumb rarity-${c.rarity}`} title={RARITY_LABEL[c.rarity]} aria-label={RARITY_LABEL[c.rarity]}><Photo c={c} /></span>;
 }
 
 interface BoxProps {
@@ -71,7 +83,7 @@ function PlayerBox({ p, me, rolled, status, selected = null, canChoose = false, 
               <span className="mg-row-l font-manga">{ATTR_LABEL[a]}</span>
               <span key={placed?.name ?? 'vazio'} className={`mg-row-v ${placed ? 'mg-ink' : ''}`}>
                 {placed
-                  ? <><i className={`rarity-${placed.rarity}`} aria-label={RARITY_LABEL[placed.rarity]} />{placed.name}</>
+                  ? <><Thumb c={placed} />{placed.name}</>
                   : isSel && rolled ? `${rolled.name}?` : '?'}
               </span>
             </>

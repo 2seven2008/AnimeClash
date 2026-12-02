@@ -153,6 +153,7 @@ export const EVENTS = {
   roomKick: 'room:kick',
   roomStart: 'room:start',
   roomClose: 'room:close',
+  roomRematch: 'room:rematch',
   roomSettings: 'room:settings',
   roomResync: 'room:resync',
   gamePlace: 'game:place',

@@ -191,6 +191,18 @@ export class GameRoom {
     this.dealRound(now);
   }
 
+  /** Depois do resultado, o anfitrião leva todos de volta ao lobby da mesma sala para jogar de novo. */
+  backToLobby(hostId: string): void {
+    this.requireHost(hostId); this.requirePhase('finished');
+    if (!this.d.result) throw new DomainError('WRONG_PHASE');
+    Object.assign(this.d, {
+      matchId: randomBytes(8).toString('hex'), phase: 'lobby', round: 0, roundEndsAt: null, seedHex: null, commitment: null,
+      pool: null, weights: null, drawCounter: 0, drawLog: [], choiceLog: [], result: null, startedAt: null, finishedAt: null,
+      timing: null, timeline: null, presentation: null,
+    });
+    for (const p of this.players) p.board = new PlayerBoard();
+  }
+
   place(playerId: string, requestId: string, drawId: string, attribute: string, now: number): { duplicate: boolean } {
     this.requirePhase('playing');
     const p = this.requireMember(playerId);

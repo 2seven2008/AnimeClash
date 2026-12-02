@@ -89,6 +89,7 @@ body { @apply font-body text-ink antialiased; background: radial-gradient(var(--
   font-family: Inter, system-ui, sans-serif; font-weight: 900; font-style: italic; letter-spacing: -0.06em;
   background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 55%, #fff) 0%, var(--accent) 50%, color-mix(in srgb, var(--accent) 85%, #000) 100%);
   -webkit-background-clip: text; background-clip: text; color: transparent;
+  padding: .05em .18em .05em .06em;
   /* Contorno por sombras (não -webkit-text-stroke: na Inter itálica ele desenha linhas dentro das letras). */
   filter: drop-shadow(1.5px 0 0 #2a2200) drop-shadow(-1.5px 0 0 #2a2200) drop-shadow(0 1.5px 0 #2a2200) drop-shadow(0 -1.5px 0 #2a2200)
           drop-shadow(0 4px 0 #000) drop-shadow(0 0 18px rgb(var(--accent-rgb) / .35));
@@ -143,13 +144,13 @@ body { @apply font-body text-ink antialiased; background: radial-gradient(var(--
 .mg-urgent { background: var(--red); color: #fff; animation: mg-shake .3s infinite; }
 .mg-narr { justify-self: start; align-self: start; margin-top: 48px; max-width: 250px; background: var(--sheet); border: 3px solid var(--line); padding: 12px 14px; font-weight: 800; line-height: 1.35; box-shadow: 4px 4px 0 var(--line); }
 .mg-narr em { font-style: normal; color: var(--red); }
-.mg-center { position: relative; display: flex; flex-direction: column; align-items: center; }
+.mg-center { position: relative; isolation: isolate; display: flex; flex-direction: column; align-items: center; }
 .mg-fx { position: absolute; left: 85%; top: -34px; z-index: 4; pointer-events: none; white-space: nowrap; font-size: 60px; color: var(--red); -webkit-text-stroke: 3px var(--line); text-shadow: 4px 4px 0 var(--line); rotate: 12deg; }
 .mg-go {
   justify-self: end; align-self: end; margin-bottom: 10px; position: relative; font-size: 30px; padding: 12px 38px; color: #111;
   background: var(--accent); border: 4px solid var(--line); border-radius: 50% / 50%; box-shadow: 6px 6px 0 var(--line); transition: transform .1s, box-shadow .1s;
 }
-.mg-go::after { content: ''; position: absolute; left: 30px; bottom: -20px; border: 10px solid transparent; border-top: 20px solid var(--line); border-bottom: 0; }
+.mg-go::after { content: ''; position: absolute; left: 50%; translate: -50% 0; bottom: -20px; border: 10px solid transparent; border-top: 20px solid var(--line); border-bottom: 0; }
 .mg-go:not(:disabled):hover { transform: rotate(-2deg) scale(1.04); }
 .mg-go:not(:disabled):active { transform: translate(4px, 4px); box-shadow: 2px 2px 0 var(--line); }
 .mg-go:disabled { background: var(--sheet); color: rgb(var(--line-rgb) / .4); cursor: not-allowed; }
@@ -173,7 +174,9 @@ body { @apply font-body text-ink antialiased; background: radial-gradient(var(--
 .mg-status { display: inline-block; margin-top: 4px; border: 2px solid var(--line); border-radius: 50% / 50%; padding: 2px 10px; font-size: 11px; font-weight: 800; background: var(--sheet); }
 .mg-status-ok { background: var(--line); color: var(--sheet); }
 .mg-status-off { background: var(--red); color: #fff; }
-.mg-mini { position: relative; flex-shrink: 0; width: 70px; aspect-ratio: 5 / 7; overflow: hidden; display: grid; place-items: center; border: 3px solid var(--line); background: color-mix(in srgb, var(--rc) 35%, var(--sheet)); }
+.mg-mini { position: relative; flex-shrink: 0; width: 70px; aspect-ratio: 5 / 7; display: grid; place-items: center; border: 3px solid var(--line); }
+.mg-mini.card-frame { padding: 3px; box-shadow: 3px 3px 0 var(--line); }
+.mg-mini-face { position: relative; width: 100%; height: 100%; overflow: hidden; display: grid; place-items: center; background: color-mix(in srgb, var(--rc) 35%, var(--sheet)); color: var(--line); }
 .mg-mini img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top; }
 .mg-mini span { font-size: 36px; }
 .mg-mini i { position: absolute; inset: auto 0 0; background: var(--rc); border-top: 3px solid var(--line); font: 900 8px Inter, sans-serif; font-style: normal; text-align: center; text-transform: uppercase; padding: 2px 0; color: #111; }
@@ -183,7 +186,8 @@ body { @apply font-body text-ink antialiased; background: radial-gradient(var(--
 .mg-row-l { width: 92px; flex-shrink: 0; font-size: 17px; }
 .mg-row-v { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 12px; font-weight: 800; color: rgb(var(--line-rgb) / .4); }
 .mg-row-filled .mg-row-v { color: var(--line); }
-.mg-row-v i { display: inline-block; width: 9px; height: 9px; margin-right: 5px; border: 1.5px solid var(--line); border-radius: 50%; background: var(--rc); }
+.mg-thumb { position: relative; display: inline-grid; place-items: center; width: 24px; height: 24px; margin-right: 6px; vertical-align: middle; overflow: hidden; border: 2px solid var(--rc); outline: 1.5px solid var(--line); background: var(--rc); color: #111; font-size: 13px; }
+.mg-thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top; }
 .mg-row-n { min-width: 30px; text-align: right; font-size: 22px; color: var(--red); -webkit-text-stroke: 1px var(--line); }
 .mg-row-n-hid { color: rgb(var(--line-rgb) / .25); -webkit-text-stroke: 0; }
 .mg-row-won, .mg-row-won .mg-row-v { background: var(--accent); color: #111; }
@@ -218,3 +222,12 @@ button.mg-row:disabled { cursor: default; }
 /* Logo: letras de mangá com contorno e sombra chapada */
 .logo-ink { color: var(--sheet); -webkit-text-stroke: 2px var(--line); paint-order: stroke fill; text-shadow: 4px 4px 0 var(--line); }
 .logo-red { color: var(--red); }
+
+/* Roleta mangá: quadros alternando preto/branco, retícula e linhas de velocidade girando */
+.mg-reel-panel { height: 100%; display: grid; place-items: center; border-bottom: 4px solid #111; color: #fff; background: radial-gradient(rgb(255 255 255 / .18) 1px, transparent 1.5px) 0 0 / 6px 6px, #111; }
+.mg-reel-panel-alt { color: #111; background: radial-gradient(rgb(0 0 0 / .2) 1px, transparent 1.5px) 0 0 / 6px 6px, #fff; }
+.mg-reel-panel span { font-size: clamp(56px, 9vw, 110px); line-height: 1; -webkit-text-stroke: 2px currentColor; }
+.mg-reel-lines { position: absolute; inset: -60%; pointer-events: none; mix-blend-mode: difference; background: repeating-conic-gradient(transparent 0 7deg, rgb(255 255 255 / .35) 7deg 8deg); animation: mg-spin .5s linear infinite; }
+.mg-reel-fx { position: absolute; right: -34px; top: -22px; z-index: 5; white-space: nowrap; font-size: 30px; color: var(--accent); -webkit-text-stroke: 2px #111; paint-order: stroke fill; text-shadow: 3px 3px 0 #111; }
+@keyframes mg-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .mg-reel-lines { animation: none; } }
